@@ -36,6 +36,13 @@
         String database = "${DATABASE}";
     #end
         String jdbcUrl = #if (${JDBC_URL_TYPE} == 'DATABASE')"jdbc:postgresql://" + host + ":" + port + "/" + database;#elseif (${JDBC_URL_TYPE} == 'CUSTOM')"${JDBC_URL}";#end
+#elseif(${DATABASE_TYPE} == 'SQLSERVER')
+    #if(${JDBC_URL_TYPE} != 'CUSTOM')
+        String host = "${HOST}";
+        String port = "${PORT}";
+        String database = "${DATABASE}";
+    #end
+        String jdbcUrl = #if (${JDBC_URL_TYPE} == 'DATABASE')"jdbc:sqlserver://" + host + ":" + port + ";databaseName=" + database;#elseif (${JDBC_URL_TYPE} == 'CUSTOM')"${JDBC_URL}";#end
 #elseif(${DATABASE_TYPE} == 'SQLITE')
     String jdbcUrl = "${JDBC_URL}";
 #elseif(${DATABASE_TYPE} == 'GENERIC')

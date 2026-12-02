@@ -35,6 +35,7 @@ public class CreateConnectionDropdownAction extends BasicActionGroup {
             new ConnectionCreateAction(DatabaseType.MYSQL),
             new ConnectionCreateAction(DatabaseType.POSTGRES),
             new ConnectionCreateAction(DatabaseType.SQLITE),
+            new ConnectionCreateAction(DatabaseType.SQLSERVER),
             new ConnectionCreateAction(null),
             Actions.SEPARATOR,
             new TnsNamesImportAction()

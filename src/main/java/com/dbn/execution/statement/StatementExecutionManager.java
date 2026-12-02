@@ -527,13 +527,21 @@ public class StatementExecutionManager extends ProjectComponentBase implements P
     }
 
     /**
-     * Generic JDBC connections are parsed with the ISO-92 grammar, which often fails to recognize
-     * vendor-specific queries as such. Execute their statements with the cursor processor
-     * (same as executing a text selection), so any result set returned by the driver is displayed.
+     * Execute all statements with the cursor processor (same as executing a text selection),
+     * so any result set returned by the driver is displayed:
+     * <ul>
+     * <li>Generic JDBC connections are parsed with the ISO-92 grammar, which often fails to recognize
+     *     vendor-specific queries as such</li>
+     * <li>SQL Server (T-SQL) returns result sets from non-query statements as well
+     *     (EXEC of procedures, IF ... SELECT, BEGIN ... END blocks)</li>
+     * </ul>
      */
     private static boolean isGenericConnection(@NotNull ExecutablePsiElement executablePsiElement) {
         ConnectionHandler connection = executablePsiElement.getConnection();
-        return connection != null && connection.getDatabaseType() == DatabaseType.GENERIC;
+        if (connection == null) return false;
+
+        DatabaseType databaseType = connection.getDatabaseType();
+        return databaseType == DatabaseType.GENERIC || databaseType == DatabaseType.SQLSERVER;
     }
 
     private StatementExecutionProcessor createExecutionProcessor(List<StatementExecutionProcessor> executionProcessors, @NotNull ExecutablePsiElement executablePsiElement) {

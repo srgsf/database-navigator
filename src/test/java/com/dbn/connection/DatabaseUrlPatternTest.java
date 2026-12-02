@@ -35,6 +35,7 @@ import static com.dbn.connection.DatabaseUrlPattern.ORACLE_TNS;
 import static com.dbn.connection.DatabaseUrlPattern.POSTGRES_DB;
 import static com.dbn.connection.DatabaseUrlPattern.REDSHIFT_DB;
 import static com.dbn.connection.DatabaseUrlPattern.SQLITE_FILE;
+import static com.dbn.connection.DatabaseUrlPattern.SQLSERVER_DB;
 
 public class DatabaseUrlPatternTest {
 
@@ -119,6 +120,39 @@ public class DatabaseUrlPatternTest {
                 "jdbc:sqlite:/test/sqlite databases/sqlite.db",
                 "jdbc:sqlite:/Test1/dbs/sqlite");
 
+        test(SQLSERVER_DB,
+                "jdbc:sqlserver://host123:1433;databaseName=AdventureWorks",
+                "jdbc:sqlserver://localhost;databaseName=master",
+                "jdbc:sqlserver://localhost:1433",
+                "jdbc:sqlserver://host\\SQLEXPRESS;databaseName=db1",
+                "jdbc:sqlserver://srv.database.windows.net:1433;database=db1;encrypt=true;trustServerCertificate=false",
+                "jdbc:sqlserver://192.168.1.1:1433;databaseName=db_1;applicationIntent=ReadOnly");
+
+    }
+
+    @Test
+    public void testSqlServerUrlDetails() {
+        String url = "jdbc:sqlserver://srv.database.windows.net:1433;databaseName=sales;encrypt=true";
+        Assert.assertEquals("srv.database.windows.net", SQLSERVER_DB.resolveHost(url));
+        Assert.assertEquals("1433", SQLSERVER_DB.resolvePort(url));
+        Assert.assertEquals("sales", SQLSERVER_DB.resolveDatabase(url));
+
+        String namedInstance = "jdbc:sqlserver://host\\SQLEXPRESS;databaseName=db1";
+        Assert.assertEquals("host\\SQLEXPRESS", SQLSERVER_DB.resolveHost(namedInstance));
+        Assert.assertEquals("", SQLSERVER_DB.resolvePort(namedInstance));
+
+        String built = SQLSERVER_DB.buildUrl(null, "localhost", "1433", "master", null, null, null, null, null, null, null, Map.of());
+        Assert.assertEquals("jdbc:sqlserver://localhost:1433;databaseName=master", built);
+        Assert.assertTrue(SQLSERVER_DB.matches(built));
+        Assert.assertEquals(DatabaseType.SQLSERVER, DatabaseType.infer(built));
+    }
+
+    @Test
+    public void testSqlServerDatabaseTypeResolution() {
+        Assert.assertEquals(DatabaseType.SQLSERVER, DatabaseType.resolve("Microsoft SQL Server"));
+        Assert.assertEquals(DatabaseType.SQLSERVER, DatabaseType.resolve("Microsoft JDBC Driver 13.6 for SQL Server"));
+        Assert.assertEquals(DatabaseType.SQLSERVER, DatabaseType.resolve("SQL Server"));
+        Assert.assertEquals(DatabaseType.MYSQL, DatabaseType.resolve("MySQL"));
     }
 
     @Test

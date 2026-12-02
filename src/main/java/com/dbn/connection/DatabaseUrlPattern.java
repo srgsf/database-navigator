@@ -45,6 +45,7 @@ import static com.dbn.connection.DatabaseUrlPattern.Elements.profile;
 import static com.dbn.connection.DatabaseUrlPattern.Elements.protocol;
 import static com.dbn.connection.DatabaseUrlPattern.Elements.provider;
 import static com.dbn.connection.DatabaseUrlPattern.Elements.serverType;
+import static com.dbn.connection.DatabaseUrlPattern.Elements.sqlServerHost;
 import static com.dbn.connection.DatabaseUrlPattern.Elements.vendor;
 import static com.dbn.connection.DatabaseUrlType.CUSTOM;
 import static com.dbn.connection.DatabaseUrlType.DATABASE;
@@ -122,6 +123,11 @@ public enum DatabaseUrlPattern {
             compile("^jdbc:sqlite:" + file + "?$", CASE_INSENSITIVE),
             Default.SQLITE, FILE),
 
+    SQLSERVER_DB(
+            "jdbc:sqlserver://<HOST>:<PORT>;databaseName=<DATABASE>",
+            compile("^jdbc:sqlserver://" + sqlServerHost + "(:" + port + ")?(;(databaseName|database)=" + database + ")?(;.*)?$", CASE_INSENSITIVE),
+            Default.SQLSERVER, DATABASE),
+
     GENERIC(
             "jdbc:<VENDOR>://<HOST>:<PORT>/<DATABASE>",
             compile("^jdbc:" + vendor + "://" + host + "(:" + port + ")?" + "(/" + database + ")?" + "?$", CASE_INSENSITIVE),
@@ -131,6 +137,7 @@ public enum DatabaseUrlPattern {
     interface Elements {
         String vendor = "(?<VENDOR>[\\w\\-.]+)";
         String host = "(?<HOST>[\\w\\-.]+)";
+        String sqlServerHost = "(?<HOST>[\\w\\-.]+(\\\\[\\w\\-$]+)?)"; // host or host\instance
         String port = "(?<PORT>[0-9]{1,100})?";
         String database = "(?<DATABASE>[\\w\\-.$#]+)";
         String profile = "(?<PROFILE>[\\w\\-.]+)";

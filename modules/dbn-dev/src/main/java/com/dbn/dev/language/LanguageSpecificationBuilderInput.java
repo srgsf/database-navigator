@@ -35,6 +35,7 @@ import static com.dbn.connection.DatabaseType.MYSQL;
 import static com.dbn.connection.DatabaseType.ORACLE;
 import static com.dbn.connection.DatabaseType.POSTGRES;
 import static com.dbn.connection.DatabaseType.SQLITE;
+import static com.dbn.connection.DatabaseType.SQLSERVER;
 
 @NonNls
 public class LanguageSpecificationBuilderInput {
@@ -58,6 +59,7 @@ public class LanguageSpecificationBuilderInput {
         DATABASE_OPTIONS.put("m", MYSQL);
         DATABASE_OPTIONS.put("p", POSTGRES);
         DATABASE_OPTIONS.put("l", SQLITE);
+        DATABASE_OPTIONS.put("s", SQLSERVER);
         DATABASE_OPTIONS.put("i", ISO92);
 
         LANGUAGE_OPTIONS.put("s", SQLLanguage.INSTANCE);

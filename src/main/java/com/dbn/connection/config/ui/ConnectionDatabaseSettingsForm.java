@@ -108,6 +108,7 @@ public class ConnectionDatabaseSettingsForm extends ConfigurationEditorForm<Conn
                     DatabaseType.MYSQL,
                     DatabaseType.POSTGRES,
                     DatabaseType.SQLITE,
+                    DatabaseType.SQLSERVER,
                     DatabaseType.GENERIC);
         } else {
             databaseTypeLabel.setText(selectedDatabaseType.getName());

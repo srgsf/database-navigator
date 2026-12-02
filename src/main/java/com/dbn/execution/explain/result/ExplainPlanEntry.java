@@ -32,6 +32,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Getter
 @Setter
@@ -58,30 +59,80 @@ public class ExplainPlanEntry extends StatefulDisposableBase {
     private List<ExplainPlanEntry> children;
 
     public ExplainPlanEntry(ConnectionHandler connection, ResultSet resultSet, List<String> columnNames) throws SQLException {
-        operation = resultSet.getString("OPERATION");
-        operationOptions = resultSet.getString("OPTIONS");
-        optimizer = resultSet.getString("OPTIMIZER");
-        id = resultSet.getInt("ID");
-        parentId = resultSet.getInt("PARENT_ID");
-        if (resultSet.wasNull()) {
-            parentId = null;
-        }
+        this(connection, new Row() {
+            @Override
+            public String string(String column) throws SQLException {
+                return resultSet.getString(column);
+            }
 
-        depth = columnNames.contains("DEPTH") ? resultSet.getBigDecimal("DEPTH") : null;
-        position = resultSet.getBigDecimal("POSITION");
-        cost = resultSet.getBigDecimal("COST");
-        cpuCost = resultSet.getBigDecimal("CPU_COST");
-        ioCost = resultSet.getBigDecimal("IO_COST");
-        cardinality = resultSet.getBigDecimal("CARDINALITY");
-        bytes = resultSet.getBigDecimal("BYTES");
+            @Override
+            public Integer integer(String column) throws SQLException {
+                int value = resultSet.getInt(column);
+                return resultSet.wasNull() ? null : value;
+            }
 
-        accessPredicates = resultSet.getString("ACCESS_PREDICATES");
-        filterPredicates = resultSet.getString("FILTER_PREDICATES");
-        projection = resultSet.getString("PROJECTION");
+            @Override
+            public BigDecimal decimal(String column) throws SQLException {
+                return columnNames.contains(column) ? resultSet.getBigDecimal(column) : null;
+            }
+        });
+    }
 
-        String objectOwner = resultSet.getString("OBJECT_OWNER");
-        String objectName = resultSet.getString("OBJECT_NAME");
-        String objectTypeName = resultSet.getString("OBJECT_TYPE");
+    /**
+     * Creates an entry from a plan row keyed by plan table column names (see DatabaseMetadataInterface.explainPlan)
+     */
+    public ExplainPlanEntry(ConnectionHandler connection, Map<String, Object> row) throws SQLException {
+        this(connection, new Row() {
+            @Override
+            public String string(String column) {
+                Object value = row.get(column);
+                return value == null ? null : value.toString();
+            }
+
+            @Override
+            public Integer integer(String column) {
+                Object value = row.get(column);
+                return value instanceof Number number ? number.intValue() : null;
+            }
+
+            @Override
+            public BigDecimal decimal(String column) {
+                Object value = row.get(column);
+                return value instanceof BigDecimal decimal ? decimal :
+                       value instanceof Number number ? new BigDecimal(number.toString()) : null;
+            }
+        });
+    }
+
+    private interface Row {
+        String string(String column) throws SQLException;
+        Integer integer(String column) throws SQLException;
+        BigDecimal decimal(String column) throws SQLException;
+    }
+
+    private ExplainPlanEntry(ConnectionHandler connection, Row row) throws SQLException {
+        operation = row.string("OPERATION");
+        operationOptions = row.string("OPTIONS");
+        optimizer = row.string("OPTIMIZER");
+        Integer id = row.integer("ID");
+        this.id = id == null ? 0 : id;
+        parentId = row.integer("PARENT_ID");
+
+        depth = row.decimal("DEPTH");
+        position = row.decimal("POSITION");
+        cost = row.decimal("COST");
+        cpuCost = row.decimal("CPU_COST");
+        ioCost = row.decimal("IO_COST");
+        cardinality = row.decimal("CARDINALITY");
+        bytes = row.decimal("BYTES");
+
+        accessPredicates = row.string("ACCESS_PREDICATES");
+        filterPredicates = row.string("FILTER_PREDICATES");
+        projection = row.string("PROJECTION");
+
+        String objectOwner = row.string("OBJECT_OWNER");
+        String objectName = row.string("OBJECT_NAME");
+        String objectTypeName = row.string("OBJECT_TYPE");
         if (Strings.isNotEmpty(objectOwner) && Strings.isNotEmpty(objectName) && Strings.isNotEmpty(objectTypeName)) {
             DBObjectType objectType = DBObjectType.ANY;
             if (objectTypeName.startsWith("TABLE")) {

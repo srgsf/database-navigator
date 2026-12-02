@@ -60,6 +60,7 @@ public class CmdLineInterface implements Cloneable<CmdLineInterface>, Persistent
         CmdLineInterface MYSQL = new CmdLineInterface(DEFAULT_ID, DatabaseType.MYSQL, "mysql", txt("app.execution.const.CmdLineInterface_MYSQL"), "mysql" + extension);
         CmdLineInterface POSTGRES = new CmdLineInterface(DEFAULT_ID, DatabaseType.POSTGRES, "psql ", txt("app.execution.const.CmdLineInterface_POSTGRES"), "psql" + extension);
         CmdLineInterface SQLITE = new CmdLineInterface(DEFAULT_ID, DatabaseType.SQLITE, "sqlite3 ", txt("app.execution.const.CmdLineInterface_SQLITE"), "sqlite3" + extension);
+        CmdLineInterface SQLSERVER = new CmdLineInterface(DEFAULT_ID, DatabaseType.SQLSERVER, "sqlcmd", txt("app.execution.const.CmdLineInterface_SQLSERVER"), "sqlcmd" + extension);
         CmdLineInterface GENERIC = new CmdLineInterface(DEFAULT_ID, DatabaseType.GENERIC, "sql ", txt("app.execution.const.CmdLineInterface_GENERIC"), "sql" + extension);
     }
 
@@ -71,6 +72,7 @@ public class CmdLineInterface implements Cloneable<CmdLineInterface>, Persistent
             case MYSQL -> Defaults.MYSQL;
             case POSTGRES -> Defaults.POSTGRES;
             case SQLITE -> Defaults.SQLITE;
+            case SQLSERVER -> Defaults.SQLSERVER;
             default -> Defaults.GENERIC;
         };
     }

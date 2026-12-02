@@ -161,7 +161,26 @@ public class ConnectionAuthenticationFieldsForm extends DBNFormBase {
         if (this.databaseType == databaseType) return;
         this.databaseType = databaseType;
         initPrivilegeComboBox();
+        initTokenTypeComboBox();
         updateFieldAvailability();
+    }
+
+    private void initTokenTypeComboBox() {
+        if (databaseType == null) return;
+        AuthenticationTokenType selection = getSelection(tokenTypeComboBox);
+        List<AuthenticationTokenType> tokenTypes = getCompatibility().getSupportedTokenTypes();
+        initComboBox(tokenTypeComboBox, tokenTypes);
+        if (selection != null && tokenTypes.contains(selection)) {
+            setSelection(tokenTypeComboBox, selection);
+        }
+    }
+
+    private DatabaseCompatibilityInterface getCompatibility() {
+        return DatabaseInterfacesBundle.get(databaseType == null ? DatabaseType.ORACLE : databaseType).getCompatibilityInterface();
+    }
+
+    private boolean isAzureTenantAndApplicationIdRequired() {
+        return getCompatibility().isAzureTenantAndApplicationIdRequired();
     }
 
     protected void initFieldAvailability() {
@@ -192,13 +211,15 @@ public class ConnectionAuthenticationFieldsForm extends DBNFormBase {
                 tokenProfileLabel,
                 tokenProfileComboBox));
 
-        fieldAdapter.initFieldsVisibility(() -> isAzureTokenAuth(), array (
+        fieldAdapter.initFieldsVisibility(() -> isAzureTokenAuth() && isAzureTenantAndApplicationIdRequired(), array (
                 azureAppIdUriLabel,
                 azureAppIdUriTextField));
 
         fieldAdapter.initFieldsVisibility(() -> isAzureServicePrincipal(), array (
                 azureClientIdLabel,
-                azureClientIdTextField,
+                azureClientIdTextField));
+
+        fieldAdapter.initFieldsVisibility(() -> isAzureServicePrincipal() && isAzureTenantAndApplicationIdRequired(), array (
                 azureTenantIdLabel,
                 azureTenantIdTextField));
 

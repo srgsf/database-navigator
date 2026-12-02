@@ -44,7 +44,8 @@ public enum AuthenticationTokenType implements Presentable, Constant<Authenticat
 
     AZURE_SERVICE_PRINCIPAL_CERTIFICATE(txt("cfg.connection.const.AuthenticationTokenType_AZURE_SERVICE_PRINCIPAL_CERTIFICATE")),
     AZURE_SERVICE_PRINCIPAL_TOKEN(txt("cfg.connection.const.AuthenticationTokenType_AZURE_SERVICE_PRINCIPAL_TOKEN")),
-    AZURE_INTERACTIVE(txt("cfg.connection.const.AuthenticationTokenType_AZURE_INTERACTIVE"));
+    AZURE_INTERACTIVE(txt("cfg.connection.const.AuthenticationTokenType_AZURE_INTERACTIVE")),
+    AZURE_DEFAULT(txt("cfg.connection.const.AuthenticationTokenType_AZURE_DEFAULT"));
 
     private final String name;
 
@@ -61,10 +62,11 @@ public enum AuthenticationTokenType implements Presentable, Constant<Authenticat
         return isOneOf(
                 AZURE_SERVICE_PRINCIPAL_CERTIFICATE,
                 AZURE_SERVICE_PRINCIPAL_TOKEN,
-                AZURE_INTERACTIVE);
+                AZURE_INTERACTIVE,
+                AZURE_DEFAULT);
     }
 
     public static final Set<AuthenticationTokenType> ALL_AZURE_TOKEN_TYPES =
         Collections.unmodifiableSet(
-            EnumSet.of(AZURE_SERVICE_PRINCIPAL_CERTIFICATE, AZURE_SERVICE_PRINCIPAL_TOKEN, AZURE_INTERACTIVE));
+            EnumSet.of(AZURE_SERVICE_PRINCIPAL_CERTIFICATE, AZURE_SERVICE_PRINCIPAL_TOKEN, AZURE_INTERACTIVE, AZURE_DEFAULT));
 }

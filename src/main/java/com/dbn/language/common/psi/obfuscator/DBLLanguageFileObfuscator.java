@@ -189,6 +189,8 @@ public class DBLLanguageFileObfuscator {
             case POSTGRES_PSQL -> DBLanguageDialectIdentifier.POSTGRES_SQL;
             case SQLITE_SQL -> DBLanguageDialectIdentifier.SQLITE_PSQL;
             case SQLITE_PSQL -> DBLanguageDialectIdentifier.SQLITE_SQL;
+            case SQLSERVER_SQL -> DBLanguageDialectIdentifier.SQLSERVER_PSQL;
+            case SQLSERVER_PSQL -> DBLanguageDialectIdentifier.SQLSERVER_SQL;
             case ISO92_SQL -> null;
         };
     }

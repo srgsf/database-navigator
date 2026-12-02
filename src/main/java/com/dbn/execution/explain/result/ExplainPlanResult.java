@@ -71,16 +71,32 @@ public class ExplainPlanResult extends ExecutionResultBase<ExplainPlanResultForm
 
         while (resultSet.next()) {
             ExplainPlanEntry entry = new ExplainPlanEntry(connection, resultSet, explainColumnNames);
-            Integer id = entry.getId();
-            Integer parentId = entry.getParentId();
-            entries.put(id, entry);
-            if (parentId == null) {
-                root = entry;
-            } else {
-                ExplainPlanEntry parentEntry = entries.get(parentId);
-                parentEntry.addChild(entry);
-                entry.setParent(parentEntry);
-            }
+            addEntry(entries, entry);
+        }
+    }
+
+    /**
+     * Creates the result from explain plan rows produced by DatabaseMetadataInterface.explainPlan (ordered parent first)
+     */
+    public ExplainPlanResult(ExecutablePsiElement executablePsiElement, List<Map<String, Object>> rows) throws SQLException {
+        this(executablePsiElement, (String) null);
+        Map<Integer, ExplainPlanEntry> entries = new HashMap<>();
+        ConnectionHandler connection = getConnection();
+        for (Map<String, Object> row : rows) {
+            addEntry(entries, new ExplainPlanEntry(connection, row));
+        }
+    }
+
+    private void addEntry(Map<Integer, ExplainPlanEntry> entries, ExplainPlanEntry entry) {
+        Integer id = entry.getId();
+        Integer parentId = entry.getParentId();
+        entries.put(id, entry);
+        ExplainPlanEntry parentEntry = parentId == null ? null : entries.get(parentId);
+        if (parentEntry == null) {
+            if (root == null) root = entry;
+        } else {
+            parentEntry.addChild(entry);
+            entry.setParent(parentEntry);
         }
     }
 

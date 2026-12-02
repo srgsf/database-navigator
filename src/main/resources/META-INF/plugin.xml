@@ -48,7 +48,7 @@
 
         <br>
         <b>Supported Databases</b><br>
-        Oracle, MySQL, SQLite, PostgreSQL, and any JDBC-compliant database (experimental).
+        Oracle, MySQL, SQLite, PostgreSQL, Microsoft SQL Server, and any JDBC-compliant database (experimental).
     ]]></description>
     <change-notes><![CDATA[
         <ul>

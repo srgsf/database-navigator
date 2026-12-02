@@ -54,6 +54,7 @@ public class DatabaseInfo implements Cloneable<DatabaseInfo> {
         DatabaseInfo MYSQL    = new DatabaseInfo("mysql", "localhost", "3306", "mysql", DATABASE);
         DatabaseInfo POSTGRES = new DatabaseInfo("postgresql", "localhost", "5432", "postgres", DATABASE);
         DatabaseInfo SQLITE   = new DatabaseInfo("sqlite", "sqlite.db", FILE);
+        DatabaseInfo SQLSERVER = new DatabaseInfo("sqlserver", "localhost", "1433", "master", DATABASE);
         DatabaseInfo GENERIC  = new DatabaseInfo("dbtype", "localhost", "1234", "database", DATABASE);
     }
 

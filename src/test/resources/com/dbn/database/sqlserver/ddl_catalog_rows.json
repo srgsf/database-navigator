@@ -1,0 +1,359 @@
+{
+ "customer": [
+  [
+   {
+    "COLUMN_NAME": "id",
+    "TYPE_NAME": "int",
+    "TYPE_SCHEMA": "sys",
+    "IS_USER_DEFINED": false,
+    "MAX_LENGTH": 4,
+    "PRECISION": 10,
+    "SCALE": 0,
+    "IS_NULLABLE": false,
+    "IS_IDENTITY": true,
+    "IDENTITY_SEED": "1",
+    "IDENTITY_INCREMENT": "1",
+    "COMPUTED_DEFINITION": null,
+    "IS_PERSISTED": null,
+    "DEFAULT_NAME": null,
+    "DEFAULT_DEFINITION": null,
+    "COLLATION_NAME": null,
+    "DB_COLLATION": "SQL_Latin1_General_CP1_CI_AS",
+    "IS_ROWGUIDCOL": false,
+    "IS_SPARSE": false
+   },
+   {
+    "COLUMN_NAME": "code",
+    "TYPE_NAME": "varchar",
+    "TYPE_SCHEMA": "sys",
+    "IS_USER_DEFINED": false,
+    "MAX_LENGTH": 20,
+    "PRECISION": 0,
+    "SCALE": 0,
+    "IS_NULLABLE": false,
+    "IS_IDENTITY": false,
+    "IDENTITY_SEED": null,
+    "IDENTITY_INCREMENT": null,
+    "COMPUTED_DEFINITION": null,
+    "IS_PERSISTED": null,
+    "DEFAULT_NAME": null,
+    "DEFAULT_DEFINITION": null,
+    "COLLATION_NAME": "SQL_Latin1_General_CP1_CI_AS",
+    "DB_COLLATION": "SQL_Latin1_General_CP1_CI_AS",
+    "IS_ROWGUIDCOL": false,
+    "IS_SPARSE": false
+   },
+   {
+    "COLUMN_NAME": "name",
+    "TYPE_NAME": "nvarchar",
+    "TYPE_SCHEMA": "sys",
+    "IS_USER_DEFINED": false,
+    "MAX_LENGTH": 200,
+    "PRECISION": 0,
+    "SCALE": 0,
+    "IS_NULLABLE": false,
+    "IS_IDENTITY": false,
+    "IDENTITY_SEED": null,
+    "IDENTITY_INCREMENT": null,
+    "COMPUTED_DEFINITION": null,
+    "IS_PERSISTED": null,
+    "DEFAULT_NAME": null,
+    "DEFAULT_DEFINITION": null,
+    "COLLATION_NAME": "SQL_Latin1_General_CP1_CI_AS",
+    "DB_COLLATION": "SQL_Latin1_General_CP1_CI_AS",
+    "IS_ROWGUIDCOL": false,
+    "IS_SPARSE": false
+   },
+   {
+    "COLUMN_NAME": "credit",
+    "TYPE_NAME": "decimal",
+    "TYPE_SCHEMA": "sys",
+    "IS_USER_DEFINED": false,
+    "MAX_LENGTH": 9,
+    "PRECISION": 12,
+    "SCALE": 2,
+    "IS_NULLABLE": true,
+    "IS_IDENTITY": false,
+    "IDENTITY_SEED": null,
+    "IDENTITY_INCREMENT": null,
+    "COMPUTED_DEFINITION": null,
+    "IS_PERSISTED": null,
+    "DEFAULT_NAME": null,
+    "DEFAULT_DEFINITION": null,
+    "COLLATION_NAME": null,
+    "DB_COLLATION": "SQL_Latin1_General_CP1_CI_AS",
+    "IS_ROWGUIDCOL": false,
+    "IS_SPARSE": false
+   },
+   {
+    "COLUMN_NAME": "notes",
+    "TYPE_NAME": "nvarchar",
+    "TYPE_SCHEMA": "sys",
+    "IS_USER_DEFINED": false,
+    "MAX_LENGTH": -1,
+    "PRECISION": 0,
+    "SCALE": 0,
+    "IS_NULLABLE": true,
+    "IS_IDENTITY": false,
+    "IDENTITY_SEED": null,
+    "IDENTITY_INCREMENT": null,
+    "COMPUTED_DEFINITION": null,
+    "IS_PERSISTED": null,
+    "DEFAULT_NAME": null,
+    "DEFAULT_DEFINITION": null,
+    "COLLATION_NAME": "SQL_Latin1_General_CP1_CI_AS",
+    "DB_COLLATION": "SQL_Latin1_General_CP1_CI_AS",
+    "IS_ROWGUIDCOL": false,
+    "IS_SPARSE": false
+   },
+   {
+    "COLUMN_NAME": "created",
+    "TYPE_NAME": "datetime2",
+    "TYPE_SCHEMA": "sys",
+    "IS_USER_DEFINED": false,
+    "MAX_LENGTH": 8,
+    "PRECISION": 27,
+    "SCALE": 7,
+    "IS_NULLABLE": false,
+    "IS_IDENTITY": false,
+    "IDENTITY_SEED": null,
+    "IDENTITY_INCREMENT": null,
+    "COMPUTED_DEFINITION": null,
+    "IS_PERSISTED": null,
+    "DEFAULT_NAME": "DF__customer__create__398D8EEE",
+    "DEFAULT_DEFINITION": "(sysdatetime())",
+    "COLLATION_NAME": null,
+    "DB_COLLATION": "SQL_Latin1_General_CP1_CI_AS",
+    "IS_ROWGUIDCOL": false,
+    "IS_SPARSE": false
+   }
+  ],
+  [
+   {
+    "CONSTRAINT_NAME": "pk_customer",
+    "CONSTRAINT_TYPE": "PK",
+    "INDEX_TYPE": "CLUSTERED",
+    "COLUMN_NAME": "id",
+    "IS_DESCENDING": false
+   },
+   {
+    "CONSTRAINT_NAME": "uq_customer_code",
+    "CONSTRAINT_TYPE": "UQ",
+    "INDEX_TYPE": "NONCLUSTERED",
+    "COLUMN_NAME": "code",
+    "IS_DESCENDING": false
+   }
+  ],
+  [],
+  [
+   {
+    "CONSTRAINT_NAME": "ck_customer_credit",
+    "DEFINITION": "([credit]>=(0))",
+    "IS_DISABLED": false,
+    "IS_NOT_FOR_REPLICATION": false
+   }
+  ],
+  []
+ ],
+ "orders": [
+  [
+   {
+    "COLUMN_NAME": "order_id",
+    "TYPE_NAME": "int",
+    "TYPE_SCHEMA": "sys",
+    "IS_USER_DEFINED": false,
+    "MAX_LENGTH": 4,
+    "PRECISION": 10,
+    "SCALE": 0,
+    "IS_NULLABLE": false,
+    "IS_IDENTITY": false,
+    "IDENTITY_SEED": null,
+    "IDENTITY_INCREMENT": null,
+    "COMPUTED_DEFINITION": null,
+    "IS_PERSISTED": null,
+    "DEFAULT_NAME": null,
+    "DEFAULT_DEFINITION": null,
+    "COLLATION_NAME": null,
+    "DB_COLLATION": "SQL_Latin1_General_CP1_CI_AS",
+    "IS_ROWGUIDCOL": false,
+    "IS_SPARSE": false
+   },
+   {
+    "COLUMN_NAME": "line_no",
+    "TYPE_NAME": "int",
+    "TYPE_SCHEMA": "sys",
+    "IS_USER_DEFINED": false,
+    "MAX_LENGTH": 4,
+    "PRECISION": 10,
+    "SCALE": 0,
+    "IS_NULLABLE": false,
+    "IS_IDENTITY": false,
+    "IDENTITY_SEED": null,
+    "IDENTITY_INCREMENT": null,
+    "COMPUTED_DEFINITION": null,
+    "IS_PERSISTED": null,
+    "DEFAULT_NAME": null,
+    "DEFAULT_DEFINITION": null,
+    "COLLATION_NAME": null,
+    "DB_COLLATION": "SQL_Latin1_General_CP1_CI_AS",
+    "IS_ROWGUIDCOL": false,
+    "IS_SPARSE": false
+   },
+   {
+    "COLUMN_NAME": "customer_id",
+    "TYPE_NAME": "int",
+    "TYPE_SCHEMA": "sys",
+    "IS_USER_DEFINED": false,
+    "MAX_LENGTH": 4,
+    "PRECISION": 10,
+    "SCALE": 0,
+    "IS_NULLABLE": false,
+    "IS_IDENTITY": false,
+    "IDENTITY_SEED": null,
+    "IDENTITY_INCREMENT": null,
+    "COMPUTED_DEFINITION": null,
+    "IS_PERSISTED": null,
+    "DEFAULT_NAME": null,
+    "DEFAULT_DEFINITION": null,
+    "COLLATION_NAME": null,
+    "DB_COLLATION": "SQL_Latin1_General_CP1_CI_AS",
+    "IS_ROWGUIDCOL": false,
+    "IS_SPARSE": false
+   },
+   {
+    "COLUMN_NAME": "amount",
+    "TYPE_NAME": "money",
+    "TYPE_SCHEMA": "sys",
+    "IS_USER_DEFINED": false,
+    "MAX_LENGTH": 8,
+    "PRECISION": 19,
+    "SCALE": 4,
+    "IS_NULLABLE": true,
+    "IS_IDENTITY": false,
+    "IDENTITY_SEED": null,
+    "IDENTITY_INCREMENT": null,
+    "COMPUTED_DEFINITION": null,
+    "IS_PERSISTED": null,
+    "DEFAULT_NAME": null,
+    "DEFAULT_DEFINITION": null,
+    "COLLATION_NAME": null,
+    "DB_COLLATION": "SQL_Latin1_General_CP1_CI_AS",
+    "IS_ROWGUIDCOL": false,
+    "IS_SPARSE": false
+   }
+  ],
+  [
+   {
+    "CONSTRAINT_NAME": "pk_orders",
+    "CONSTRAINT_TYPE": "PK",
+    "INDEX_TYPE": "CLUSTERED",
+    "COLUMN_NAME": "order_id",
+    "IS_DESCENDING": false
+   },
+   {
+    "CONSTRAINT_NAME": "pk_orders",
+    "CONSTRAINT_TYPE": "PK",
+    "INDEX_TYPE": "CLUSTERED",
+    "COLUMN_NAME": "line_no",
+    "IS_DESCENDING": false
+   }
+  ],
+  [
+   {
+    "CONSTRAINT_NAME": "fk_orders_customer",
+    "ON_DELETE": "NO_ACTION",
+    "ON_UPDATE": "NO_ACTION",
+    "IS_DISABLED": false,
+    "IS_NOT_FOR_REPLICATION": false,
+    "COLUMN_NAME": "customer_id",
+    "REF_SCHEMA": "sales",
+    "REF_TABLE": "customer",
+    "REF_COLUMN": "id"
+   }
+  ],
+  [],
+  [
+   {
+    "TABLE_SCHEMA": "sales",
+    "TABLE_NAME": "orders",
+    "INDEX_NAME": "ix_orders_customer",
+    "IS_UNIQUE": false,
+    "INDEX_TYPE": "NONCLUSTERED",
+    "FILTER_DEFINITION": null,
+    "COLUMN_NAME": "customer_id",
+    "IS_DESCENDING": false,
+    "IS_INCLUDED": false
+   },
+   {
+    "TABLE_SCHEMA": "sales",
+    "TABLE_NAME": "orders",
+    "INDEX_NAME": "ix_orders_customer",
+    "IS_UNIQUE": false,
+    "INDEX_TYPE": "NONCLUSTERED",
+    "FILTER_DEFINITION": null,
+    "COLUMN_NAME": "amount",
+    "IS_DESCENDING": false,
+    "IS_INCLUDED": true
+   }
+  ]
+ ],
+ "index": [
+  [
+   {
+    "TABLE_SCHEMA": "sales",
+    "TABLE_NAME": "orders",
+    "INDEX_NAME": "ix_orders_customer",
+    "IS_UNIQUE": false,
+    "INDEX_TYPE": "NONCLUSTERED",
+    "FILTER_DEFINITION": null,
+    "COLUMN_NAME": "customer_id",
+    "IS_DESCENDING": false,
+    "IS_INCLUDED": false
+   },
+   {
+    "TABLE_SCHEMA": "sales",
+    "TABLE_NAME": "orders",
+    "INDEX_NAME": "ix_orders_customer",
+    "IS_UNIQUE": false,
+    "INDEX_TYPE": "NONCLUSTERED",
+    "FILTER_DEFINITION": null,
+    "COLUMN_NAME": "amount",
+    "IS_DESCENDING": false,
+    "IS_INCLUDED": true
+   }
+  ]
+ ],
+ "sequence": [
+  [
+   {
+    "TYPE_NAME": "bigint",
+    "START_VALUE": "1",
+    "INCREMENT": "1",
+    "MINIMUM_VALUE": "-9223372036854775808",
+    "MAXIMUM_VALUE": "9223372036854775807",
+    "IS_CYCLING": false,
+    "IS_CACHED": true,
+    "CACHE_SIZE": null
+   }
+  ]
+ ],
+ "synonym": [
+  [
+   {
+    "BASE_OBJECT_NAME": "[sales].[customer]"
+   }
+  ]
+ ],
+ "module": [
+  [
+   {
+    "definition": "CREATE PROCEDURE sales.get_customer @id int, @name nvarchar(100) OUTPUT AS BEGIN SELECT @name = name FROM sales.customer WHERE id = @id; END"
+   }
+  ],
+  [
+   {
+    "definition": "CREATE VIEW sales.v_customer_totals\nWITH SCHEMABINDING\nAS\n-- totals per customer\nSELECT c.id, c.name, COUNT_BIG(*) AS cnt FROM sales.customer c JOIN sales.orders o ON o.customer_id = c.id GROUP BY c.id, c.name;"
+   }
+  ]
+ ]
+}

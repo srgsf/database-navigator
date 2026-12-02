@@ -24,6 +24,8 @@ import org.jetbrains.annotations.Nullable;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Date;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Loads database metadata result sets used to build and refresh the database object model.
@@ -1149,6 +1151,20 @@ public interface DatabaseMetadataInterface extends DatabaseInterface {
      * Clears the current explain plan data.
      */
     void clearExplainPlanData(DBNConnection connection) throws SQLException;
+
+    /**
+     * Produces the explain plan of the given statement directly, for databases which do not use an
+     * "explain prefix + plan table" mechanism (e.g. SQL Server SHOWPLAN_XML).
+     * Rows are keyed by the plan table column names read by the explain plan model
+     * (ID, PARENT_ID, OPERATION, OPTIONS, COST, CARDINALITY, OBJECT_OWNER, OBJECT_NAME, OBJECT_TYPE, ...)
+     * and must be ordered parent first.
+     *
+     * @return the explain plan rows, or null if the default explain plan mechanism applies
+     */
+    @Nullable
+    default List<Map<String, Object>> explainPlan(String statementText, DBNConnection connection) throws SQLException {
+        return null;
+    }
 
     /**
      * Enables database log output collection.

@@ -30,7 +30,7 @@ import static org.junit.Assert.assertTrue;
 public class DriverLibraryDashboardStatusTest {
     @Test
     public void inventoryRefreshIncludesConcreteTypesForAllAndGeneric() {
-        List<DatabaseType> expected = List.of(DatabaseType.ORACLE, DatabaseType.MYSQL, DatabaseType.POSTGRES, DatabaseType.SQLITE, DatabaseType.GENERIC);
+        List<DatabaseType> expected = List.of(DatabaseType.ORACLE, DatabaseType.MYSQL, DatabaseType.POSTGRES, DatabaseType.SQLITE, DatabaseType.SQLSERVER, DatabaseType.GENERIC);
         assertEquals(expected, DriverLibraryDashboardStatus.typesToRefresh(null));
         assertEquals(expected, DriverLibraryDashboardStatus.typesToRefresh(DatabaseType.GENERIC));
         assertEquals(List.of(DatabaseType.POSTGRES), DriverLibraryDashboardStatus.typesToRefresh(DatabaseType.POSTGRES));

@@ -145,6 +145,7 @@ public class DialectSuggestionEditorNotificationPanel extends EditorNotification
             case MYSQL_SQL, MYSQL_PSQL -> DatabaseType.MYSQL;
             case POSTGRES_SQL, POSTGRES_PSQL -> DatabaseType.POSTGRES;
             case SQLITE_SQL, SQLITE_PSQL -> DatabaseType.SQLITE;
+            case SQLSERVER_SQL, SQLSERVER_PSQL -> DatabaseType.SQLSERVER;
             case ISO92_SQL -> DatabaseType.ISO92;
         };
     }

@@ -39,6 +39,8 @@ import org.jetbrains.annotations.Nullable;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.List;
+import java.util.Map;
 
 import static com.dbn.common.Priority.HIGH;
 import static com.dbn.common.component.Components.projectService;
@@ -111,6 +113,11 @@ public class ExplainPlanManager extends ProjectComponentBase {
                         ResultSet resultSet = null;
                         try {
                             DatabaseMetadataInterface metadata = connection.getMetadataInterface();
+                            List<Map<String, Object>> explainPlan = metadata.explainPlan(executable.getExecutableStatementText(), conn);
+                            if (explainPlan != null) {
+                                return new ExplainPlanResult(executable, explainPlan);
+                            }
+
                             metadata.clearExplainPlanData(conn);
 
                             DatabaseCompatibilityInterface compatibility = connection.getCompatibilityInterface();

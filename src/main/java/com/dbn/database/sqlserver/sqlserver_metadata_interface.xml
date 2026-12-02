@@ -1,0 +1,836 @@
+<!--
+  ~ Copyright 2026 Oracle and/or its affiliates
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~ https://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+
+<!DOCTYPE data-dictionary SYSTEM "../statement-interface.dtd">
+<data-dictionary>
+    <statement-execution-processor id="schemas">
+        <statement>
+            select
+                s.name as SCHEMA_NAME,
+                'N' as IS_PUBLIC,
+                case when s.name in ('sys', 'INFORMATION_SCHEMA', 'guest') or s.schema_id between 16384 and 16399 then 'Y' else 'N' end as IS_SYSTEM,
+                case when exists (select 1 from sys.objects o where o.schema_id = s.schema_id) then 'N' else 'Y' end as IS_EMPTY
+            from sys.schemas s
+            order by s.name asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="users">
+        <statement>
+            select
+                dp.name as USER_NAME,
+                case when dp.principal_id &lt; 5 or dp.is_fixed_role = 1 then 'Y' else 'N' end as IS_SYSTEM,
+                'N' as IS_EXPIRED,
+                'N' as IS_LOCKED,
+                case when dp.name = 'guest' and not exists (
+                    select 1 from sys.database_permissions pe
+                    where pe.grantee_principal_id = dp.principal_id and pe.type = 'CO' and pe.state in ('G', 'W')) then 'Y' else 'N' end as IS_DISABLED
+            from sys.database_principals dp
+            where dp.type in ('S', 'U', 'G', 'E', 'X', 'C', 'K')
+            order by dp.name asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="tables">
+        <statement>
+            select
+                t.name as TABLE_NAME,
+                cast(ep.value as nvarchar(4000)) as COMMENTS,
+                'N' as IS_TEMPORARY
+            from sys.tables t
+                join sys.schemas s on s.schema_id = t.schema_id
+                left join sys.extended_properties ep on ep.class = 1 and ep.major_id = t.object_id and ep.minor_id = 0 and ep.name = 'MS_Description'
+            where s.name = {#0}
+            order by t.name asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="views">
+        <statement>
+            select
+                v.name as VIEW_NAME,
+                null as VIEW_TYPE_OWNER,
+                null as VIEW_TYPE,
+                cast(ep.value as nvarchar(4000)) as COMMENTS,
+                case when v.is_ms_shipped = 1 then 'Y' else 'N' end as IS_SYSTEM_VIEW,
+                'N' as IS_EDITIONABLE
+            from sys.all_views v
+                join sys.schemas s on s.schema_id = v.schema_id
+                left join sys.extended_properties ep on ep.class = 1 and ep.major_id = v.object_id and ep.minor_id = 0 and ep.name = 'MS_Description'
+            where s.name = {#0}
+            order by v.name asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="dataset-columns">
+        <statement>
+            select
+                c.name as COLUMN_NAME,
+                c.column_id as POSITION,
+                cast(ep.value as nvarchar(4000)) as COMMENTS,
+                ty.name as DATA_TYPE_NAME,
+                null as DECL_TYPE_OWNER,
+                null as DECL_TYPE_PROGRAM,
+                null as DECL_TYPE_NAME,
+                null as NTBL_NAME,
+                null as NTBL_PARENT_OWNER_NAME,
+                null as NTBL_PARENT_TABLE_NAME,
+                null as NTBL_PARENT_COLUMN_NAME,
+                case
+                    when ty.name in ('nchar', 'nvarchar') and c.max_length > 0 then c.max_length / 2
+                    when ty.name in ('char', 'varchar', 'binary', 'varbinary') and c.max_length > 0 then c.max_length
+                end as DATA_LENGTH,
+                case when ty.name in ('decimal', 'numeric') then c.precision end as DATA_PRECISION,
+                case when ty.name in ('decimal', 'numeric') then c.scale end as DATA_SCALE,
+                'N' as IS_SET,
+                'N' as IS_COLLECTION,
+                case when c.is_nullable = 1 then 'Y' else 'N' end as IS_NULLABLE,
+                'N' as IS_HIDDEN,
+                case when exists (
+                    select 1 from sys.indexes i
+                    join sys.index_columns ic on ic.object_id = i.object_id and ic.index_id = i.index_id and ic.is_included_column = 0
+                    where i.object_id = c.object_id and i.is_primary_key = 1 and ic.column_id = c.column_id) then 'Y' else 'N' end as IS_PRIMARY_KEY,
+                case when exists (
+                    select 1 from sys.foreign_key_columns fkc
+                    where fkc.parent_object_id = c.object_id and fkc.parent_column_id = c.column_id) then 'Y' else 'N' end as IS_FOREIGN_KEY,
+                case when exists (
+                    select 1 from sys.indexes i
+                    join sys.index_columns ic on ic.object_id = i.object_id and ic.index_id = i.index_id and ic.is_included_column = 0
+                    where i.object_id = c.object_id and i.is_unique_constraint = 1 and ic.column_id = c.column_id) then 'Y' else 'N' end as IS_UNIQUE_KEY,
+                case when c.is_identity = 1 then 'Y' else 'N' end as IS_IDENTITY
+            from sys.all_columns c
+                join sys.all_objects o on o.object_id = c.object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+                join sys.types ty on ty.user_type_id = c.user_type_id
+                left join sys.extended_properties ep on ep.class = 1 and ep.major_id = c.object_id and ep.minor_id = c.column_id and ep.name = 'MS_Description'
+            where
+                s.name = {#0} and
+                o.name = {#1}
+            order by c.column_id asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="all-dataset-columns">
+        <statement>
+            select
+                c.name as COLUMN_NAME,
+                o.name as DATASET_NAME,
+                c.column_id as POSITION,
+                cast(ep.value as nvarchar(4000)) as COMMENTS,
+                ty.name as DATA_TYPE_NAME,
+                null as DECL_TYPE_OWNER,
+                null as DECL_TYPE_PROGRAM,
+                null as DECL_TYPE_NAME,
+                null as NTBL_NAME,
+                null as NTBL_PARENT_OWNER_NAME,
+                null as NTBL_PARENT_TABLE_NAME,
+                null as NTBL_PARENT_COLUMN_NAME,
+                case
+                    when ty.name in ('nchar', 'nvarchar') and c.max_length > 0 then c.max_length / 2
+                    when ty.name in ('char', 'varchar', 'binary', 'varbinary') and c.max_length > 0 then c.max_length
+                end as DATA_LENGTH,
+                case when ty.name in ('decimal', 'numeric') then c.precision end as DATA_PRECISION,
+                case when ty.name in ('decimal', 'numeric') then c.scale end as DATA_SCALE,
+                'N' as IS_SET,
+                'N' as IS_COLLECTION,
+                case when c.is_nullable = 1 then 'Y' else 'N' end as IS_NULLABLE,
+                'N' as IS_HIDDEN,
+                case when exists (
+                    select 1 from sys.indexes i
+                    join sys.index_columns ic on ic.object_id = i.object_id and ic.index_id = i.index_id and ic.is_included_column = 0
+                    where i.object_id = c.object_id and i.is_primary_key = 1 and ic.column_id = c.column_id) then 'Y' else 'N' end as IS_PRIMARY_KEY,
+                case when exists (
+                    select 1 from sys.foreign_key_columns fkc
+                    where fkc.parent_object_id = c.object_id and fkc.parent_column_id = c.column_id) then 'Y' else 'N' end as IS_FOREIGN_KEY,
+                case when exists (
+                    select 1 from sys.indexes i
+                    join sys.index_columns ic on ic.object_id = i.object_id and ic.index_id = i.index_id and ic.is_included_column = 0
+                    where i.object_id = c.object_id and i.is_unique_constraint = 1 and ic.column_id = c.column_id) then 'Y' else 'N' end as IS_UNIQUE_KEY,
+                case when c.is_identity = 1 then 'Y' else 'N' end as IS_IDENTITY
+            from sys.all_columns c
+                join sys.all_objects o on o.object_id = c.object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+                join sys.types ty on ty.user_type_id = c.user_type_id
+                left join sys.extended_properties ep on ep.class = 1 and ep.major_id = c.object_id and ep.minor_id = c.column_id and ep.name = 'MS_Description'
+            where
+                s.name = {#0} and
+                o.type in ('U', 'V', 'S')
+            order by o.name, c.column_id asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="constraints">
+        <statement>
+            select
+                o.name as DATASET_NAME,
+                kc.name as CONSTRAINT_NAME,
+                case kc.type when 'PK' then 'PRIMARY KEY' else 'UNIQUE' end as CONSTRAINT_TYPE,
+                null as FK_CONSTRAINT_OWNER,
+                null as FK_CONSTRAINT_NAME,
+                'N' as IS_DISABLED,
+                null as CHECK_CONDITION
+            from sys.key_constraints kc
+                join sys.objects o on o.object_id = kc.parent_object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+            where s.name = {#0} and o.name = {#1}
+            union all
+            select
+                o.name as DATASET_NAME,
+                fk.name as CONSTRAINT_NAME,
+                'FOREIGN KEY' as CONSTRAINT_TYPE,
+                schema_name(ro.schema_id) as FK_CONSTRAINT_OWNER,
+                ri.name as FK_CONSTRAINT_NAME,
+                case when fk.is_disabled = 1 then 'Y' else 'N' end as IS_DISABLED,
+                null as CHECK_CONDITION
+            from sys.foreign_keys fk
+                join sys.objects o on o.object_id = fk.parent_object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+                join sys.objects ro on ro.object_id = fk.referenced_object_id
+                join sys.indexes ri on ri.object_id = fk.referenced_object_id and ri.index_id = fk.key_index_id
+            where s.name = {#0} and o.name = {#1}
+            union all
+            select
+                o.name as DATASET_NAME,
+                cc.name as CONSTRAINT_NAME,
+                'CHECK' as CONSTRAINT_TYPE,
+                null as FK_CONSTRAINT_OWNER,
+                null as FK_CONSTRAINT_NAME,
+                case when cc.is_disabled = 1 then 'Y' else 'N' end as IS_DISABLED,
+                cc.definition as CHECK_CONDITION
+            from sys.check_constraints cc
+                join sys.objects o on o.object_id = cc.parent_object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+            where s.name = {#0} and o.name = {#1}
+            order by DATASET_NAME, CONSTRAINT_NAME asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="all-constraints">
+        <statement>
+            select
+                o.name as DATASET_NAME,
+                kc.name as CONSTRAINT_NAME,
+                case kc.type when 'PK' then 'PRIMARY KEY' else 'UNIQUE' end as CONSTRAINT_TYPE,
+                null as FK_CONSTRAINT_OWNER,
+                null as FK_CONSTRAINT_NAME,
+                'N' as IS_DISABLED,
+                null as CHECK_CONDITION
+            from sys.key_constraints kc
+                join sys.objects o on o.object_id = kc.parent_object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+            where s.name = {#0}
+            union all
+            select
+                o.name as DATASET_NAME,
+                fk.name as CONSTRAINT_NAME,
+                'FOREIGN KEY' as CONSTRAINT_TYPE,
+                schema_name(ro.schema_id) as FK_CONSTRAINT_OWNER,
+                ri.name as FK_CONSTRAINT_NAME,
+                case when fk.is_disabled = 1 then 'Y' else 'N' end as IS_DISABLED,
+                null as CHECK_CONDITION
+            from sys.foreign_keys fk
+                join sys.objects o on o.object_id = fk.parent_object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+                join sys.objects ro on ro.object_id = fk.referenced_object_id
+                join sys.indexes ri on ri.object_id = fk.referenced_object_id and ri.index_id = fk.key_index_id
+            where s.name = {#0}
+            union all
+            select
+                o.name as DATASET_NAME,
+                cc.name as CONSTRAINT_NAME,
+                'CHECK' as CONSTRAINT_TYPE,
+                null as FK_CONSTRAINT_OWNER,
+                null as FK_CONSTRAINT_NAME,
+                case when cc.is_disabled = 1 then 'Y' else 'N' end as IS_DISABLED,
+                cc.definition as CHECK_CONDITION
+            from sys.check_constraints cc
+                join sys.objects o on o.object_id = cc.parent_object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+            where s.name = {#0}
+            order by DATASET_NAME, CONSTRAINT_NAME asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="column-constraint-relations">
+        <statement>
+            select
+                c.name as COLUMN_NAME,
+                kc.name as CONSTRAINT_NAME,
+                ic.key_ordinal as POSITION
+            from sys.key_constraints kc
+                join sys.objects o on o.object_id = kc.parent_object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+                join sys.index_columns ic on ic.object_id = kc.parent_object_id and ic.index_id = kc.unique_index_id and ic.key_ordinal > 0
+                join sys.columns c on c.object_id = ic.object_id and c.column_id = ic.column_id
+            where s.name = {#0} and o.name = {#1}
+            union all
+            select
+                c.name as COLUMN_NAME,
+                fk.name as CONSTRAINT_NAME,
+                fkc.constraint_column_id as POSITION
+            from sys.foreign_keys fk
+                join sys.objects o on o.object_id = fk.parent_object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+                join sys.foreign_key_columns fkc on fkc.constraint_object_id = fk.object_id
+                join sys.columns c on c.object_id = fkc.parent_object_id and c.column_id = fkc.parent_column_id
+            where s.name = {#0} and o.name = {#1}
+            union all
+            select
+                c.name as COLUMN_NAME,
+                cc.name as CONSTRAINT_NAME,
+                1 as POSITION
+            from sys.check_constraints cc
+                join sys.objects o on o.object_id = cc.parent_object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+                join sys.columns c on c.object_id = cc.parent_object_id and c.column_id = cc.parent_column_id
+            where s.name = {#0} and o.name = {#1}
+            order by CONSTRAINT_NAME, POSITION asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="all-column-constraint-relations">
+        <statement>
+            select
+                o.name as DATASET_NAME,
+                c.name as COLUMN_NAME,
+                kc.name as CONSTRAINT_NAME,
+                ic.key_ordinal as POSITION
+            from sys.key_constraints kc
+                join sys.objects o on o.object_id = kc.parent_object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+                join sys.index_columns ic on ic.object_id = kc.parent_object_id and ic.index_id = kc.unique_index_id and ic.key_ordinal > 0
+                join sys.columns c on c.object_id = ic.object_id and c.column_id = ic.column_id
+            where s.name = {#0}
+            union all
+            select
+                o.name as DATASET_NAME,
+                c.name as COLUMN_NAME,
+                fk.name as CONSTRAINT_NAME,
+                fkc.constraint_column_id as POSITION
+            from sys.foreign_keys fk
+                join sys.objects o on o.object_id = fk.parent_object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+                join sys.foreign_key_columns fkc on fkc.constraint_object_id = fk.object_id
+                join sys.columns c on c.object_id = fkc.parent_object_id and c.column_id = fkc.parent_column_id
+            where s.name = {#0}
+            union all
+            select
+                o.name as DATASET_NAME,
+                c.name as COLUMN_NAME,
+                cc.name as CONSTRAINT_NAME,
+                1 as POSITION
+            from sys.check_constraints cc
+                join sys.objects o on o.object_id = cc.parent_object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+                join sys.columns c on c.object_id = cc.parent_object_id and c.column_id = cc.parent_column_id
+            where s.name = {#0}
+            order by DATASET_NAME, CONSTRAINT_NAME, POSITION asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="column-relations">
+        <statement>
+            select
+                schema_name(po.schema_id) as SOURCE_SCHEMA_NAME,
+                po.name as SOURCE_DATASET_NAME,
+                pc.name as SOURCE_COLUMN_NAME,
+                schema_name(ro.schema_id) as TARGET_SCHEMA_NAME,
+                ro.name as TARGET_DATASET_NAME,
+                rc.name as TARGET_COLUMN_NAME
+            from sys.foreign_key_columns fkc
+                join sys.objects po on po.object_id = fkc.parent_object_id
+                join sys.columns pc on pc.object_id = fkc.parent_object_id and pc.column_id = fkc.parent_column_id
+                join sys.objects ro on ro.object_id = fkc.referenced_object_id
+                join sys.columns rc on rc.object_id = fkc.referenced_object_id and rc.column_id = fkc.referenced_column_id
+            where schema_name(ro.schema_id) = {#0} and ro.name = {#1}
+            order by po.name, pc.name asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="all-column-relations">
+        <statement>
+            select
+                schema_name(po.schema_id) as SOURCE_SCHEMA_NAME,
+                po.name as SOURCE_DATASET_NAME,
+                pc.name as SOURCE_COLUMN_NAME,
+                schema_name(ro.schema_id) as TARGET_SCHEMA_NAME,
+                ro.name as TARGET_DATASET_NAME,
+                rc.name as TARGET_COLUMN_NAME
+            from sys.foreign_key_columns fkc
+                join sys.objects po on po.object_id = fkc.parent_object_id
+                join sys.columns pc on pc.object_id = fkc.parent_object_id and pc.column_id = fkc.parent_column_id
+                join sys.objects ro on ro.object_id = fkc.referenced_object_id
+                join sys.columns rc on rc.object_id = fkc.referenced_object_id and rc.column_id = fkc.referenced_column_id
+            where schema_name(ro.schema_id) = {#0}
+            order by po.name, pc.name asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="indexes">
+        <statement>
+            select
+                i.name as INDEX_NAME,
+                case when i.is_unique = 1 then 'Y' else 'N' end as IS_UNIQUE,
+                case when i.is_disabled = 1 then 'N' else 'Y' end as IS_VALID
+            from sys.indexes i
+                join sys.objects o on o.object_id = i.object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+            where
+                s.name = {#0} and
+                o.name = {#1} and
+                i.type > 0 and
+                i.is_hypothetical = 0
+            order by i.name asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="all-indexes">
+        <statement>
+            select
+                i.name as INDEX_NAME,
+                o.name as TABLE_NAME,
+                case when i.is_unique = 1 then 'Y' else 'N' end as IS_UNIQUE,
+                case when i.is_disabled = 1 then 'N' else 'Y' end as IS_VALID
+            from sys.indexes i
+                join sys.objects o on o.object_id = i.object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+            where
+                s.name = {#0} and
+                o.type in ('U', 'V') and
+                i.type > 0 and
+                i.is_hypothetical = 0
+            order by o.name, i.name asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="column-index-relations">
+        <statement>
+            select
+                c.name as COLUMN_NAME,
+                i.name as INDEX_NAME
+            from sys.indexes i
+                join sys.objects o on o.object_id = i.object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+                join sys.index_columns ic on ic.object_id = i.object_id and ic.index_id = i.index_id and ic.is_included_column = 0
+                join sys.columns c on c.object_id = ic.object_id and c.column_id = ic.column_id
+            where
+                s.name = {#0} and
+                o.name = {#1} and
+                i.type > 0 and
+                i.is_hypothetical = 0
+            order by i.name, ic.key_ordinal, ic.index_column_id asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="all-column-index-relations">
+        <statement>
+            select
+                o.name as TABLE_NAME,
+                c.name as COLUMN_NAME,
+                i.name as INDEX_NAME
+            from sys.indexes i
+                join sys.objects o on o.object_id = i.object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+                join sys.index_columns ic on ic.object_id = i.object_id and ic.index_id = i.index_id and ic.is_included_column = 0
+                join sys.columns c on c.object_id = ic.object_id and c.column_id = ic.column_id
+            where
+                s.name = {#0} and
+                o.type in ('U', 'V') and
+                i.type > 0 and
+                i.is_hypothetical = 0
+            order by o.name, i.name, ic.key_ordinal, ic.index_column_id asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="dataset-triggers">
+        <statement>
+            select
+                o.name as DATASET_NAME,
+                tr.name as TRIGGER_NAME,
+                case when tr.is_instead_of_trigger = 1 then 'INSTEAD OF' else 'AFTER' end as TRIGGER_TYPE,
+                stuff((
+                    select ' or ' + te.type_desc
+                    from sys.trigger_events te
+                    where te.object_id = tr.object_id
+                    order by te.type_desc
+                    for xml path('')), 1, 4, '') as TRIGGERING_EVENT,
+                'TABLE' as TRIGGER_TARGET,
+                null as TARGET_SCHEMA_NAME,
+                null as TRIGGER_FUNCTION_NAME,
+                null as TRIGGER_FUNCTION_SCHEMA_NAME,
+                case when tr.is_disabled = 1 then 'Y' else 'N' end as IS_DISABLED,
+                'Y' as IS_VALID,
+                'N' as IS_DEBUG,
+                'N' as IS_FOR_EACH_ROW
+            from sys.triggers tr
+                join sys.objects o on o.object_id = tr.parent_id
+                join sys.schemas s on s.schema_id = o.schema_id
+            where
+                tr.parent_class = 1 and
+                s.name = {#0} and
+                o.name = {#1}
+            order by o.name, tr.name asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="all-dataset-triggers">
+        <statement>
+            select
+                o.name as DATASET_NAME,
+                tr.name as TRIGGER_NAME,
+                case when tr.is_instead_of_trigger = 1 then 'INSTEAD OF' else 'AFTER' end as TRIGGER_TYPE,
+                stuff((
+                    select ' or ' + te.type_desc
+                    from sys.trigger_events te
+                    where te.object_id = tr.object_id
+                    order by te.type_desc
+                    for xml path('')), 1, 4, '') as TRIGGERING_EVENT,
+                'TABLE' as TRIGGER_TARGET,
+                null as TARGET_SCHEMA_NAME,
+                null as TRIGGER_FUNCTION_NAME,
+                null as TRIGGER_FUNCTION_SCHEMA_NAME,
+                case when tr.is_disabled = 1 then 'Y' else 'N' end as IS_DISABLED,
+                'Y' as IS_VALID,
+                'N' as IS_DEBUG,
+                'N' as IS_FOR_EACH_ROW
+            from sys.triggers tr
+                join sys.objects o on o.object_id = tr.parent_id
+                join sys.schemas s on s.schema_id = o.schema_id
+            where
+                tr.parent_class = 1 and
+                s.name = {#0}
+            order by o.name, tr.name asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="functions">
+        <statement>
+            select
+                o.name as FUNCTION_NAME,
+                0 as OVERLOAD,
+                0 as POSITION,
+                'Y' as IS_VALID,
+                'N' as IS_DEBUG,
+                case when objectproperty(o.object_id, 'IsDeterministic') = 1 then 'Y' else 'N' end as IS_DETERMINISTIC,
+                'PSQL' as LANGUAGE
+            from sys.objects o
+                join sys.schemas s on s.schema_id = o.schema_id
+            where
+                s.name = {#0} and
+                o.type in ('FN', 'IF', 'TF', 'FS', 'FT', 'AF')
+            order by o.name asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="procedures">
+        <statement>
+            select
+                o.name as PROCEDURE_NAME,
+                0 as OVERLOAD,
+                0 as POSITION,
+                'Y' as IS_VALID,
+                'N' as IS_DEBUG,
+                case when objectproperty(o.object_id, 'IsDeterministic') = 1 then 'Y' else 'N' end as IS_DETERMINISTIC,
+                'PSQL' as LANGUAGE
+            from sys.objects o
+                join sys.schemas s on s.schema_id = o.schema_id
+            where
+                s.name = {#0} and
+                o.type in ('P', 'PC', 'X')
+            order by o.name asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="method-arguments">
+        <statement>
+            select
+                case when p.parameter_id = 0 then 'return' else p.name end as ARGUMENT_NAME,
+                null as PROGRAM_NAME,
+                o.name as METHOD_NAME,
+                case when o.type in ('P', 'PC', 'X') then 'PROCEDURE' else 'FUNCTION' end as METHOD_TYPE,
+                0 as OVERLOAD,
+                p.parameter_id as POSITION,
+                p.parameter_id as SEQUENCE,
+                case when p.parameter_id = 0 then 'OUT' when p.is_output = 1 then 'IN/OUT' else 'IN' end as IN_OUT,
+                ty.name as DATA_TYPE_NAME,
+                null as DECL_TYPE_OWNER,
+                null as DECL_TYPE_PROGRAM,
+                null as DECL_TYPE_NAME,
+                null as NTBL_NAME,
+                null as NTBL_PARENT_OWNER_NAME,
+                null as NTBL_PARENT_TABLE_NAME,
+                null as NTBL_PARENT_COLUMN_NAME,
+                case
+                    when ty.name in ('nchar', 'nvarchar') and p.max_length > 0 then p.max_length / 2
+                    when ty.name in ('char', 'varchar', 'binary', 'varbinary') and p.max_length > 0 then p.max_length
+                end as DATA_LENGTH,
+                case when ty.name in ('decimal', 'numeric') then p.precision end as DATA_PRECISION,
+                case when ty.name in ('decimal', 'numeric') then p.scale end as DATA_SCALE,
+                'N' as IS_SET,
+                'N' as IS_COLLECTION
+            from sys.parameters p
+                join sys.objects o on o.object_id = p.object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+                join sys.types ty on ty.user_type_id = p.user_type_id
+            where
+                s.name = {#0} and
+                o.name = {#1} and
+                o.type in ('FN', 'IF', 'TF', 'FS', 'FT', 'AF', 'P', 'PC', 'X')
+            order by o.name, p.parameter_id asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="all-method-arguments">
+        <statement>
+            select
+                case when p.parameter_id = 0 then 'return' else p.name end as ARGUMENT_NAME,
+                null as PROGRAM_NAME,
+                o.name as METHOD_NAME,
+                case when o.type in ('P', 'PC', 'X') then 'PROCEDURE' else 'FUNCTION' end as METHOD_TYPE,
+                0 as OVERLOAD,
+                p.parameter_id as POSITION,
+                p.parameter_id as SEQUENCE,
+                case when p.parameter_id = 0 then 'OUT' when p.is_output = 1 then 'IN/OUT' else 'IN' end as IN_OUT,
+                ty.name as DATA_TYPE_NAME,
+                null as DECL_TYPE_OWNER,
+                null as DECL_TYPE_PROGRAM,
+                null as DECL_TYPE_NAME,
+                null as NTBL_NAME,
+                null as NTBL_PARENT_OWNER_NAME,
+                null as NTBL_PARENT_TABLE_NAME,
+                null as NTBL_PARENT_COLUMN_NAME,
+                case
+                    when ty.name in ('nchar', 'nvarchar') and p.max_length > 0 then p.max_length / 2
+                    when ty.name in ('char', 'varchar', 'binary', 'varbinary') and p.max_length > 0 then p.max_length
+                end as DATA_LENGTH,
+                case when ty.name in ('decimal', 'numeric') then p.precision end as DATA_PRECISION,
+                case when ty.name in ('decimal', 'numeric') then p.scale end as DATA_SCALE,
+                'N' as IS_SET,
+                'N' as IS_COLLECTION
+            from sys.parameters p
+                join sys.objects o on o.object_id = p.object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+                join sys.types ty on ty.user_type_id = p.user_type_id
+            where
+                s.name = {#0} and
+                o.type in ('FN', 'IF', 'TF', 'FS', 'FT', 'AF', 'P', 'PC', 'X')
+            order by o.name, p.parameter_id asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="sequences">
+        <statement>
+            select sq.name as SEQUENCE_NAME
+            from sys.sequences sq
+                join sys.schemas s on s.schema_id = sq.schema_id
+            where s.name = {#0}
+            order by sq.name asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="synonyms">
+        <statement>
+            select
+                sn.name as SYNONYM_NAME,
+                coalesce(parsename(sn.base_object_name, 2), schema_name(sn.schema_id)) as OBJECT_OWNER,
+                parsename(sn.base_object_name, 1) as OBJECT_NAME,
+                case
+                    when bo.type = 'U' then 'TABLE'
+                    when bo.type = 'V' then 'VIEW'
+                    when bo.type = 'SO' then 'SEQUENCE'
+                    when bo.type = 'SN' then 'SYNONYM'
+                    when bo.type in ('P', 'PC', 'X') then 'PROCEDURE'
+                    when bo.type in ('FN', 'IF', 'TF', 'FS', 'FT', 'AF') then 'FUNCTION'
+                    else 'ANY' -- unresolvable (remote or missing) base object
+                end as OBJECT_TYPE,
+                case when bo.object_id is null then 'N' else 'Y' end as IS_VALID
+            from sys.synonyms sn
+                join sys.schemas s on s.schema_id = sn.schema_id
+                left join sys.objects bo on bo.object_id = object_id(sn.base_object_name)
+            where s.name = {#0}
+            order by sn.name asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="view-source-code">
+        <statement>
+            select
+                case when a.pos > 0 then substring(m.definition, v.pos + a.pos + 2, len(m.definition)) else m.definition end as SOURCE_CODE
+            from sys.all_sql_modules m
+                join sys.all_objects o on o.object_id = m.object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+                cross apply (select charindex('VIEW', m.definition, patindex('%CREATE%', m.definition)) as pos) v
+                cross apply (select patindex('%[^a-z0-9_@#$]AS[^a-z0-9_@#$]%', substring(m.definition, v.pos, len(m.definition))) as pos) a
+            where
+                s.name = {#0} and
+                o.name = {#1}
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="object-source-code">
+        <statement>
+            select
+                case when k.pos > 0 then substring(m.definition, k.pos, len(m.definition)) else m.definition end as SOURCE_CODE
+            from sys.sql_modules m
+                join sys.objects o on o.object_id = m.object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+                cross apply (select patindex('%CREATE%', m.definition) as pos) c
+                cross apply (select charindex(case when o.type in ('P', 'PC', 'X') then 'PROC' else 'FUNCTION' end, m.definition, c.pos) as pos) k
+            where
+                s.name = {#0} and
+                o.name = {#1}
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="dataset-trigger-source-code">
+        <statement>
+            select
+                case when k.pos > 0 then substring(m.definition, k.pos, len(m.definition)) else m.definition end as SOURCE_CODE
+            from sys.sql_modules m
+                join sys.objects o on o.object_id = m.object_id
+                join sys.schemas s on s.schema_id = o.schema_id
+                cross apply (select patindex('%CREATE%', m.definition) as pos) c
+                cross apply (select charindex('TRIGGER', m.definition, c.pos) as pos) k
+            where
+                s.name = {#2} and
+                o.name = {#3} and
+                o.type = 'TR'
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="object-change-timestamp">
+        <statement>
+            select cast(datediff(second, '1970-01-01', o.modify_date) as bigint) * 1000 as MODIFIED
+            from sys.objects o
+                join sys.schemas s on s.schema_id = o.schema_id
+            where
+                s.name = {#0} and
+                o.name = {#1}
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="load-distinct-values">
+        <statement>
+            select top ({3}) VALUE from (
+                select distinct {2} as VALUE from {0}.{1} where {2} is not null
+            ) VALUE_LIST order by VALUE
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="validate-connection" timeout="5">
+        <statement>
+            select 1
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="session-user" timeout="20">
+        <statement>
+            select user_name()
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="count-pending-transactions" timeout="5">
+        <statement>
+            select @@trancount as COUNT
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="sessions">
+        <statement>
+            select
+                s.session_id as SESSION_ID,
+                s.login_name as "USER",
+                upper(s.status) as STATUS,
+                db_name(s.database_id) as "DATABASE",
+                s.program_name as MODULE,
+                c.client_net_address as IP_ADDRESS,
+                s.host_name as HOST,
+                c.client_tcp_port as PORT,
+                s.login_time as SESSION_START,
+                r.start_time as QUERY_START,
+                r.wait_type as WAITING,
+                r.blocking_session_id as BLOCKING_SESSION_ID,
+                t.text as QUERY
+            from sys.dm_exec_sessions s
+                outer apply (
+                    select top 1 cn.client_net_address, cn.client_tcp_port, cn.most_recent_sql_handle
+                    from sys.dm_exec_connections cn
+                    where cn.session_id = s.session_id
+                    order by cn.connect_time) c
+                left join sys.dm_exec_requests r on r.session_id = s.session_id
+                outer apply sys.dm_exec_sql_text(coalesce(r.sql_handle, c.most_recent_sql_handle)) t
+            where s.is_user_process = 1
+            order by s.session_id asc
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="session-sql" timeout="10">
+        <statement>
+            select t.text as SQL_STATEMENT
+            from sys.dm_exec_sessions s
+                left join sys.dm_exec_requests r on r.session_id = s.session_id
+                outer apply (
+                    select top 1 cn.most_recent_sql_handle
+                    from sys.dm_exec_connections cn
+                    where cn.session_id = s.session_id
+                    order by cn.connect_time) c
+                outer apply sys.dm_exec_sql_text(coalesce(r.sql_handle, c.most_recent_sql_handle)) t
+            where s.session_id = {#0}
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="kill-session">
+        <statement>
+            kill {0}
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="enable-trigger">
+        <statement>
+            declare @target nvarchar(776) = (
+                select quotename(schema_name(o.schema_id)) + N'.' + quotename(o.name)
+                from sys.triggers tr
+                    join sys.objects o on o.object_id = tr.parent_id
+                where
+                    tr.name = {#1} and
+                    schema_name(o.schema_id) = {#0});
+            declare @sql nvarchar(max) = N'enable trigger ' + quotename({#0}) + N'.' + quotename({#1}) + N' on ' + @target;
+            exec sp_executesql @sql;
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="disable-trigger">
+        <statement>
+            declare @target nvarchar(776) = (
+                select quotename(schema_name(o.schema_id)) + N'.' + quotename(o.name)
+                from sys.triggers tr
+                    join sys.objects o on o.object_id = tr.parent_id
+                where
+                    tr.name = {#1} and
+                    schema_name(o.schema_id) = {#0});
+            declare @sql nvarchar(max) = N'disable trigger ' + quotename({#0}) + N'.' + quotename({#1}) + N' on ' + @target;
+            exec sp_executesql @sql;
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="enable-constraint">
+        <statement>alter table {@0}.{@1} with check check constraint {@2}</statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="disable-constraint">
+        <statement>alter table {@0}.{@1} nocheck constraint {@2}</statement>
+    </statement-execution-processor>
+</data-dictionary>

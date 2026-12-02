@@ -21,6 +21,7 @@ import com.dbn.assistant.tool.AssistantToolType;
 import com.dbn.common.database.AuthenticationInfo;
 import com.dbn.common.operation.DatabaseOperation;
 import com.dbn.connection.ConnectionExceptionInfo;
+import com.dbn.connection.AuthenticationTokenType;
 import com.dbn.connection.ConnectorProperties;
 import com.dbn.connection.DatabaseAttachmentHandler;
 import com.dbn.connection.SessionId;
@@ -129,6 +130,42 @@ public interface DatabaseCompatibilityInterface extends DatabaseInterface {
     <T> T attemptFeatureInvocation(JdbcProperty feature, Callable<T> invoker) throws SQLException;
 
     default boolean useMetadataIdentifierQuoting() {
+        return false;
+    }
+
+    /**
+     * The token authentication types supported by the database driver (offered when authentication type is TOKEN)
+     */
+    default List<AuthenticationTokenType> getSupportedTokenTypes() {
+        return List.of(
+                AuthenticationTokenType.OCI_API_KEY,
+                AuthenticationTokenType.OCI_INTERACTIVE,
+                AuthenticationTokenType.AZURE_SERVICE_PRINCIPAL_CERTIFICATE,
+                AuthenticationTokenType.AZURE_SERVICE_PRINCIPAL_TOKEN,
+                AuthenticationTokenType.AZURE_INTERACTIVE);
+    }
+
+    /**
+     * Whether Azure (Entra ID) token authentication needs the tenant id and the database application id URI
+     * to be configured explicitly (Oracle), or the driver derives them from the server (SQL Server)
+     */
+    default boolean isAzureTenantAndApplicationIdRequired() {
+        return true;
+    }
+
+    /**
+     * Whether driver warnings raised by statement execution carry server output messages
+     * (e.g. SQL Server PRINT / RAISERROR with low severity) which should be presented as log output
+     */
+    default boolean isStatementWarningOutput() {
+        return false;
+    }
+
+    /**
+     * Whether a single statement execution may produce multiple results (update counts followed by result sets),
+     * in which case leading update counts are skipped in favour of the first result set (e.g. SQL Server procedures)
+     */
+    default boolean supportsMultipleResults() {
         return false;
     }
 

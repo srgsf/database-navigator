@@ -24,6 +24,7 @@ import com.dbn.language.psql.dialect.mysql.MysqlPSQLLanguageDialect;
 import com.dbn.language.psql.dialect.oracle.OraclePLSQLLanguageDialect;
 import com.dbn.language.psql.dialect.postgres.PostgresPSQLLanguageDialect;
 import com.dbn.language.psql.dialect.sqlite.SqlitePSQLLanguageDialect;
+import com.dbn.language.psql.dialect.sqlserver.SqlServerPSQLLanguageDialect;
 import com.intellij.openapi.project.Project;
 import com.intellij.psi.tree.IFileElementType;
 import org.jetbrains.annotations.Nullable;
@@ -38,11 +39,13 @@ public class PSQLLanguage extends DBLanguage<PSQLLanguageDialect> {
         PSQLLanguageDialect mysqlPSQLLanguageDialect = new MysqlPSQLLanguageDialect();
         PSQLLanguageDialect postgresPSQLLanguageDialect = new PostgresPSQLLanguageDialect();
         PSQLLanguageDialect sqlitePSQLLanguageDialect = new SqlitePSQLLanguageDialect();
+        PSQLLanguageDialect sqlServerPSQLLanguageDialect = new SqlServerPSQLLanguageDialect();
         return new PSQLLanguageDialect[]{
                 oraclePLSQLLanguageDialect,
                 mysqlPSQLLanguageDialect,
                 postgresPSQLLanguageDialect,
-                sqlitePSQLLanguageDialect};
+                sqlitePSQLLanguageDialect,
+                sqlServerPSQLLanguageDialect};
     }
 
     @Override

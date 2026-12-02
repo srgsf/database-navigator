@@ -23,6 +23,7 @@ import com.dbn.database.mysql.MySqlDatabaseInterfaces;
 import com.dbn.database.oracle.OracleDatabaseInterfaces;
 import com.dbn.database.postgres.PostgresDatabaseInterfaces;
 import com.dbn.database.sqlite.SqliteDatabaseInterfaces;
+import com.dbn.database.sqlserver.SqlServerDatabaseInterfaces;
 import lombok.experimental.UtilityClass;
 import org.jetbrains.annotations.NotNull;
 
@@ -39,6 +40,7 @@ public class DatabaseInterfacesBundle {
     private static final DatabaseInterfaces MYSQL_INTERFACES = new MySqlDatabaseInterfaces();
     private static final DatabaseInterfaces POSTGRES_INTERFACES = new PostgresDatabaseInterfaces();
     private static final DatabaseInterfaces SQLITE_INTERFACES = new SqliteDatabaseInterfaces();
+    private static final DatabaseInterfaces SQLSERVER_INTERFACES = new SqlServerDatabaseInterfaces();
 
     static {
         REGISTRY.put(DatabaseType.GENERIC, GENERIC_INTERFACES);
@@ -46,6 +48,7 @@ public class DatabaseInterfacesBundle {
         REGISTRY.put(DatabaseType.MYSQL, MYSQL_INTERFACES);
         REGISTRY.put(DatabaseType.POSTGRES, POSTGRES_INTERFACES);
         REGISTRY.put(DatabaseType.SQLITE, SQLITE_INTERFACES);
+        REGISTRY.put(DatabaseType.SQLSERVER, SQLSERVER_INTERFACES);
     }
 
     public static DatabaseInterfaces get(@NotNull ConnectionHandler connection) {
@@ -85,5 +88,6 @@ public class DatabaseInterfacesBundle {
         MYSQL_INTERFACES.reset();
         POSTGRES_INTERFACES.reset();
         SQLITE_INTERFACES.reset();
+        SQLSERVER_INTERFACES.reset();
     }
 }

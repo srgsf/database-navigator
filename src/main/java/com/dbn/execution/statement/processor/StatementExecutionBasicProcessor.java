@@ -91,6 +91,7 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.swing.Icon;
 import java.sql.SQLException;
+import java.sql.SQLWarning;
 import java.util.concurrent.TimeUnit;
 
 import static com.dbn.common.dispose.Checks.isNotValid;
@@ -309,6 +310,8 @@ public class StatementExecutionBasicProcessor extends StatefulDisposableBase imp
         execute(null, false);
     }
 
+    private transient StringBuilder serverOutput;
+
     @Override
     public void execute(@Nullable DBNConnection connection, boolean debug) throws SQLException {
         ProgressMonitor.setProgressText(txt("prc.execution.text.ExecutingStatement", getStatementName()));
@@ -479,6 +482,7 @@ public class StatementExecutionBasicProcessor extends StatefulDisposableBase imp
             public StatementExecutionResult execute() throws Exception {
                 try {
                     statement.execute();
+                    collectServerOutput(statement);
                     return createExecutionResult(statement, executionInput);
                 } finally {
                     databaseCall = null;
@@ -523,11 +527,15 @@ public class StatementExecutionBasicProcessor extends StatefulDisposableBase imp
 
     private void consumeLoggerOutput(StatementExecutionContext context) {
         StatementExecutionResult executionResult = getExecutionResult();
+        String serverOutput = consumeServerOutput();
         if (isNotValid(executionResult)) return;
 
         boolean logging = context.isLogging();
-        executionResult.setLoggingActive(logging);
-        if (!logging) return;
+        executionResult.setLoggingActive(logging || serverOutput != null);
+        if (!logging) {
+            if (serverOutput != null) executionResult.setLoggingOutput(serverOutput);
+            return;
+        }
 
         Project project = getProject();
         DBNConnection conn = context.getConnection();
@@ -535,7 +543,40 @@ public class StatementExecutionBasicProcessor extends StatefulDisposableBase imp
 
         DatabaseLoggingManager loggingManager = DatabaseLoggingManager.getInstance(project);
         String logOutput = loggingManager.readLoggerOutput(connection, conn);
-        executionResult.setLoggingOutput(logOutput);
+        executionResult.setLoggingOutput(serverOutput == null ? logOutput :
+                logOutput == null || logOutput.isBlank() ? serverOutput : logOutput + "\n" + serverOutput);
+    }
+
+    /**
+     * Collects the server output messages (driver warnings) of the given statement,
+     * for databases which deliver informational output that way (see DatabaseCompatibilityInterface.isStatementWarningOutput)
+     */
+    protected void collectServerOutput(DBNStatement statement) {
+        if (!getTargetConnection().getCompatibilityInterface().isStatementWarningOutput()) return;
+        try {
+            if (statement.isClosed()) return;
+
+            SQLWarning warning = statement.getWarnings();
+            while (warning != null) {
+                String message = warning.getMessage();
+                if (message != null) {
+                    if (serverOutput == null) serverOutput = new StringBuilder();
+                    if (!serverOutput.isEmpty()) serverOutput.append('\n');
+                    serverOutput.append(message);
+                }
+                warning = warning.getNextWarning();
+            }
+            statement.clearWarnings();
+        } catch (SQLException e) {
+            conditionallyLog(e);
+        }
+    }
+
+    @Nullable
+    private String consumeServerOutput() {
+        String output = serverOutput == null || serverOutput.isEmpty() ? null : serverOutput.toString();
+        serverOutput = null;
+        return output;
     }
 
     private void notifyDataManipulationChanges(StatementExecutionContext context) {

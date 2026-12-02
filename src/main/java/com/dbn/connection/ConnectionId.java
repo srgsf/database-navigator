@@ -28,6 +28,7 @@ public final class ConnectionId extends PseudoConstant<ConnectionId> {
     public static final ConnectionId VIRTUAL_MYSQL = get("virtual-mysql-connection");
     public static final ConnectionId VIRTUAL_POSTGRES = get("virtual-postgres-connection");
     public static final ConnectionId VIRTUAL_SQLITE = get("virtual-sqlite-connection");
+    public static final ConnectionId VIRTUAL_SQLSERVER = get("virtual-sqlserver-connection");
     public static final ConnectionId VIRTUAL_ISO92_SQL = get("virtual-iso92-sql-connection");
     public static final ConnectionId UNKNOWN = get("unknown-connection");
     public static final ConnectionId DISPOSED = get("disposed-connection");
@@ -50,6 +51,7 @@ public final class ConnectionId extends PseudoConstant<ConnectionId> {
             this == VIRTUAL_MYSQL ||
             this == VIRTUAL_POSTGRES ||
             this == VIRTUAL_SQLITE ||
+            this == VIRTUAL_SQLSERVER ||
             this == VIRTUAL_ISO92_SQL;
     }
 

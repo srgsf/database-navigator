@@ -24,6 +24,8 @@ import com.dbn.common.util.TimeAware;
 import com.dbn.connection.AuthenticationTokenType;
 import com.dbn.connection.AuthenticationType;
 import com.dbn.connection.ConnectionId;
+import com.dbn.connection.DatabaseType;
+import com.dbn.connection.DatabaseInterfacesBundle;
 import com.dbn.connection.config.ConnectionDatabaseSettings;
 import com.dbn.connection.config.ConnectionSettings;
 import com.dbn.credentials.Secret;
@@ -89,6 +91,18 @@ public class AuthenticationInfo extends BasicConfiguration<ConnectionDatabaseSet
         this.temporary = temporary;
     }
 
+    /**
+     * Whether the database driver needs the Azure tenant id and application id URI (see DatabaseCompatibilityInterface)
+     */
+    private boolean isAzureTenantAndApplicationIdRequired() {
+        ConnectionDatabaseSettings parent = getParent();
+        if (parent == null) return true;
+
+        DatabaseType databaseType = parent.getDatabaseType();
+        if (databaseType == null) return true;
+        return DatabaseInterfacesBundle.get(databaseType).getCompatibilityInterface().isAzureTenantAndApplicationIdRequired();
+    }
+
     public ConnectionId getConnectionId() {
         return ensureParent().getConnectionId();
     }
@@ -123,23 +137,29 @@ public class AuthenticationInfo extends BasicConfiguration<ConnectionDatabaseSet
 
                     case AZURE_INTERACTIVE:
                         return
+                            !isAzureTenantAndApplicationIdRequired() ||
                             isNotEmpty(azureDatabaseApplicationIdUri);
+
+                    case AZURE_DEFAULT:
+                        return true;
 
                     case AZURE_SERVICE_PRINCIPAL_CERTIFICATE:
                         // Note: azureClientCertificatePassword can be empty as non-password protected
                         // certificate files are allowed.
                         return
                             isNotEmpty(azureClientId) &&
-                            isNotEmpty(azureTenantId) &&
                             isNotEmpty(azureClientCertificateFile) &&
-                            isNotEmpty(azureDatabaseApplicationIdUri);
+                            (!isAzureTenantAndApplicationIdRequired() ||
+                                isNotEmpty(azureTenantId) &&
+                                isNotEmpty(azureDatabaseApplicationIdUri));
 
                     case AZURE_SERVICE_PRINCIPAL_TOKEN:
                         return
                             isNotEmpty(azureClientId) &&
-                            isNotEmpty(azureTenantId) &&
                             azureClientSecret.isProvided() &&
-                            isNotEmpty(azureDatabaseApplicationIdUri);
+                            (!isAzureTenantAndApplicationIdRequired() ||
+                                isNotEmpty(azureTenantId) &&
+                                isNotEmpty(azureDatabaseApplicationIdUri));
                 }
             case NONE:
             case OS_CREDENTIALS:

@@ -19,7 +19,6 @@ package com.dbn.driver;
 import com.dbn.DatabaseNavigator;
 import com.dbn.common.component.ApplicationComponentBase;
 import com.dbn.common.component.PersistentState;
-import com.dbn.common.dispose.Disposer;
 import com.dbn.common.util.Files;
 import com.dbn.connection.DatabaseType;
 import com.dbn.driver.approval.DriverLibraryApprovalUtil;
@@ -80,9 +79,13 @@ public class DatabaseDriverManager extends ApplicationComponentBase implements P
     public DriverBundle loadDrivers(File libraryFile, boolean force) {
         try {
             if (force) {
+                // Detach the previous bundle without closing its class loader:
+                // live connections still hold driver instances from it and lazily load
+                // further driver classes on demand (e.g. result set metadata, stream handlers).
+                // Closing the loader causes NoClassDefFoundError on those connections.
+                // The orphaned loader is reclaimed by GC once no connection references it.
                 this.driverMetadata.remove(libraryFile);
-                DriverBundle drivers = this.drivers.remove(libraryFile);
-                Disposer.dispose(drivers);
+                this.drivers.remove(libraryFile);
             }
             return drivers.computeIfAbsent(libraryFile, this::createDriverBundle);
 

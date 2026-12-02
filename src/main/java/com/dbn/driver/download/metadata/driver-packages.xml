@@ -79,6 +79,24 @@
         <library artifact-id="sqlite-jdbc" group-id="org.xerial" version="latest" role="DRIVER"/>
     </driver-package>
 
+    <driver-package database-type="SQL Server" id="sqlserver-13.6.3" name="SQL Server %s">
+
+        <library artifact-id="mssql-jdbc" group-id="com.microsoft.sqlserver" version="13.6.3.jre11" role="DRIVER">
+            <license name="MIT License" url="https://github.com/microsoft/mssql-jdbc/blob/main/LICENSE"/>
+            <developer name="Microsoft Corporation" url="https://www.microsoft.com/"/>
+        </library>
+
+    </driver-package>
+
+    <driver-package database-type="SQL Server" id="sqlserver-13.6.3-entra" name="SQL Server %s + Entra ID %s">
+        <!-- Microsoft Entra ID authentication (ActiveDirectoryInteractive / Default / ServicePrincipal) -->
+        <library artifact-id="mssql-jdbc" group-id="com.microsoft.sqlserver" version="13.6.3.jre11" role="DRIVER">
+            <license name="MIT License" url="https://github.com/microsoft/mssql-jdbc/blob/main/LICENSE"/>
+            <developer name="Microsoft Corporation" url="https://www.microsoft.com/"/>
+        </library>
+        <library artifact-id="azure-identity" group-id="com.azure" version="1.18.4" role="EXTENSION" type="jar"/>
+    </driver-package>
+
     <driver-package database-type="Oracle" id="oracle-23.6-token" name="Oracle %s + Token auth">
 
         <library artifact-id="ojdbc17" group-id="com.oracle.database.jdbc" version="23.6.0.24.10" role="DRIVER">

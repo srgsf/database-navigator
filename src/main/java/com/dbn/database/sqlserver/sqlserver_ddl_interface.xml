@@ -1,0 +1,262 @@
+<!--
+  ~ Copyright 2026 Oracle and/or its affiliates
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~ https://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+
+<!DOCTYPE data-dictionary SYSTEM "../statement-interface.dtd">
+<data-dictionary>
+    <statement-execution-processor id="rename-table" transactional="true">
+        <statement>
+            declare @name nvarchar(776) = quotename({#0}) + N'.' + quotename({#1});
+            exec sp_rename @name, {#2}, N'OBJECT';
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="rename-column" transactional="true">
+        <statement>
+            declare @name nvarchar(1035) = quotename({#0}) + N'.' + quotename({#1}) + N'.' + quotename({#2});
+            exec sp_rename @name, {#3}, N'COLUMN';
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="rename-index" transactional="true">
+        <statement>
+            declare @name nvarchar(1035) = quotename({#0}) + N'.' + quotename({#1}) + N'.' + quotename({#2});
+            exec sp_rename @name, {#3}, N'INDEX';
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="rename-constraint" transactional="true">
+        <statement>
+            declare @name nvarchar(776) = quotename({#0}) + N'.' + quotename({#2});
+            exec sp_rename @name, {#3}, N'OBJECT';
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="create-view" transactional="true">
+        <statement>
+            create view {0} as {1}
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="change-view" transactional="true">
+        <statement>
+            alter view {0}.{1} as {2}
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="create-object" transactional="true">
+        <statement>
+            create {0}
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="update-object" transactional="true">
+        <statement>
+            alter {0}
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="drop-object" transactional="true">
+        <statement>
+            drop {0} {1}.{2}
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="drop-object-if-exists" transactional="true">
+        <statement>
+            drop {0} if exists {1}.{2}
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="drop-user">
+        <statement>
+            drop user {@0}
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="drop-constraint" transactional="true">
+        <statement>
+            alter table {0}.{1} drop constraint {2}
+        </statement>
+    </statement-execution-processor>
+
+
+    <statement-execution-processor id="ddl-module">
+        <statement>
+            select m.definition
+            from sys.sql_modules m
+            where m.object_id = object_id(quotename({#0}) + N'.' + quotename({#1}))
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="ddl-table-columns">
+        <statement>
+            select
+                c.name as COLUMN_NAME,
+                ty.name as TYPE_NAME,
+                schema_name(ty.schema_id) as TYPE_SCHEMA,
+                ty.is_user_defined as IS_USER_DEFINED,
+                c.max_length as MAX_LENGTH,
+                c.precision as PRECISION,
+                c.scale as SCALE,
+                c.is_nullable as IS_NULLABLE,
+                c.is_identity as IS_IDENTITY,
+                cast(ic.seed_value as nvarchar(40)) as IDENTITY_SEED,
+                cast(ic.increment_value as nvarchar(40)) as IDENTITY_INCREMENT,
+                cc.definition as COMPUTED_DEFINITION,
+                cc.is_persisted as IS_PERSISTED,
+                dc.name as DEFAULT_NAME,
+                dc.definition as DEFAULT_DEFINITION,
+                c.collation_name as COLLATION_NAME,
+                convert(sysname, databasepropertyex(db_name(), 'Collation')) as DB_COLLATION,
+                c.is_rowguidcol as IS_ROWGUIDCOL,
+                c.is_sparse as IS_SPARSE
+            from sys.columns c
+                join sys.types ty on ty.user_type_id = c.user_type_id
+                left join sys.identity_columns ic on ic.object_id = c.object_id and ic.column_id = c.column_id
+                left join sys.computed_columns cc on cc.object_id = c.object_id and cc.column_id = c.column_id
+                left join sys.default_constraints dc on dc.object_id = c.default_object_id
+            where c.object_id = object_id(quotename({#0}) + N'.' + quotename({#1}))
+            order by c.column_id
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="ddl-table-keys">
+        <statement>
+            select
+                kc.name as CONSTRAINT_NAME,
+                kc.type as CONSTRAINT_TYPE,
+                i.type_desc as INDEX_TYPE,
+                col.name as COLUMN_NAME,
+                ic.is_descending_key as IS_DESCENDING
+            from sys.key_constraints kc
+                join sys.indexes i on i.object_id = kc.parent_object_id and i.index_id = kc.unique_index_id
+                join sys.index_columns ic on ic.object_id = i.object_id and ic.index_id = i.index_id and ic.key_ordinal > 0
+                join sys.columns col on col.object_id = ic.object_id and col.column_id = ic.column_id
+            where kc.parent_object_id = object_id(quotename({#0}) + N'.' + quotename({#1}))
+            order by case when kc.type = 'PK' then 0 else 1 end, kc.name, ic.key_ordinal
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="ddl-table-foreign-keys">
+        <statement>
+            select
+                fk.name as CONSTRAINT_NAME,
+                fk.delete_referential_action_desc as ON_DELETE,
+                fk.update_referential_action_desc as ON_UPDATE,
+                fk.is_disabled as IS_DISABLED,
+                fk.is_not_for_replication as IS_NOT_FOR_REPLICATION,
+                pc.name as COLUMN_NAME,
+                schema_name(ro.schema_id) as REF_SCHEMA,
+                ro.name as REF_TABLE,
+                rc.name as REF_COLUMN
+            from sys.foreign_keys fk
+                join sys.foreign_key_columns fkc on fkc.constraint_object_id = fk.object_id
+                join sys.columns pc on pc.object_id = fkc.parent_object_id and pc.column_id = fkc.parent_column_id
+                join sys.objects ro on ro.object_id = fkc.referenced_object_id
+                join sys.columns rc on rc.object_id = fkc.referenced_object_id and rc.column_id = fkc.referenced_column_id
+            where fk.parent_object_id = object_id(quotename({#0}) + N'.' + quotename({#1}))
+            order by fk.name, fkc.constraint_column_id
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="ddl-table-checks">
+        <statement>
+            select
+                cc.name as CONSTRAINT_NAME,
+                cc.definition as DEFINITION,
+                cc.is_disabled as IS_DISABLED,
+                cc.is_not_for_replication as IS_NOT_FOR_REPLICATION
+            from sys.check_constraints cc
+            where cc.parent_object_id = object_id(quotename({#0}) + N'.' + quotename({#1}))
+            order by cc.name
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="ddl-table-indexes">
+        <statement>
+            select
+                schema_name(o.schema_id) as TABLE_SCHEMA,
+                o.name as TABLE_NAME,
+                i.name as INDEX_NAME,
+                i.is_unique as IS_UNIQUE,
+                i.type_desc as INDEX_TYPE,
+                i.filter_definition as FILTER_DEFINITION,
+                col.name as COLUMN_NAME,
+                ic.is_descending_key as IS_DESCENDING,
+                ic.is_included_column as IS_INCLUDED
+            from sys.indexes i
+                join sys.objects o on o.object_id = i.object_id
+                join sys.index_columns ic on ic.object_id = i.object_id and ic.index_id = i.index_id
+                join sys.columns col on col.object_id = ic.object_id and col.column_id = ic.column_id
+            where
+                i.object_id = object_id(quotename({#0}) + N'.' + quotename({#1})) and
+                i.is_primary_key = 0 and
+                i.is_unique_constraint = 0 and
+                i.is_hypothetical = 0 and
+                i.type in (1, 2)
+            order by i.name, ic.is_included_column, ic.key_ordinal, ic.index_column_id
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="ddl-index">
+        <statement>
+            select
+                schema_name(o.schema_id) as TABLE_SCHEMA,
+                o.name as TABLE_NAME,
+                i.name as INDEX_NAME,
+                i.is_unique as IS_UNIQUE,
+                i.type_desc as INDEX_TYPE,
+                i.filter_definition as FILTER_DEFINITION,
+                col.name as COLUMN_NAME,
+                ic.is_descending_key as IS_DESCENDING,
+                ic.is_included_column as IS_INCLUDED
+            from sys.indexes i
+                join sys.objects o on o.object_id = i.object_id
+                join sys.index_columns ic on ic.object_id = i.object_id and ic.index_id = i.index_id
+                join sys.columns col on col.object_id = ic.object_id and col.column_id = ic.column_id
+            where
+                o.schema_id = schema_id({#0}) and
+                i.name = {#1} and
+                i.is_primary_key = 0 and
+                i.is_unique_constraint = 0
+            order by o.name, ic.is_included_column, ic.key_ordinal, ic.index_column_id
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="ddl-sequence">
+        <statement>
+            select
+                type_name(sq.user_type_id) as TYPE_NAME,
+                cast(sq.start_value as nvarchar(40)) as START_VALUE,
+                cast(sq.increment as nvarchar(40)) as INCREMENT,
+                cast(sq.minimum_value as nvarchar(40)) as MINIMUM_VALUE,
+                cast(sq.maximum_value as nvarchar(40)) as MAXIMUM_VALUE,
+                sq.is_cycling as IS_CYCLING,
+                sq.is_cached as IS_CACHED,
+                sq.cache_size as CACHE_SIZE
+            from sys.sequences sq
+            where sq.object_id = object_id(quotename({#0}) + N'.' + quotename({#1}))
+        </statement>
+    </statement-execution-processor>
+
+    <statement-execution-processor id="ddl-synonym">
+        <statement>
+            select sn.base_object_name as BASE_OBJECT_NAME
+            from sys.synonyms sn
+            where sn.object_id = object_id(quotename({#0}) + N'.' + quotename({#1}))
+        </statement>
+    </statement-execution-processor>
+</data-dictionary>

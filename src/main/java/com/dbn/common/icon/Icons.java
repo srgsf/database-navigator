@@ -379,6 +379,7 @@ public class Icons {
     public static final Icon DB_POSTGRESQL        = AllIcons.Providers.Postgresql;
     public static final Icon DB_MYSQL             = AllIcons.Providers.Mysql;
     public static final Icon DB_SQLITE            = AllIcons.Providers.Sqlite;
+    public static final Icon DB_SQLSERVER         = AllIcons.Providers.SqlServer;
     public static final Icon DB_GENERIC           = load("/img/database/Generic.svg");
     public static final Icon DB_LIQUIBASE         = load("/img/database/Liquibase.svg");
 
@@ -387,6 +388,7 @@ public class Icons {
     public static final Icon DB_POSTGRESQL_LARGE  = IconUtil.toSize(AllIcons.Providers.Postgresql, 32, 32);
     public static final Icon DB_MYSQL_LARGE       = IconUtil.toSize(AllIcons.Providers.Mysql, 32, 32);
     public static final Icon DB_SQLITE_LARGE      = IconUtil.toSize(AllIcons.Providers.Sqlite, 32, 32);
+    public static final Icon DB_SQLSERVER_LARGE   = IconUtil.toSize(AllIcons.Providers.SqlServer, 32, 32);
     public static final Icon DB_GENERIC_LARGE     = IconUtil.toSize(DB_GENERIC, 32, 32);
 
 //    public static final Icon DBO_ARGUMENT_IN         = createRowIcon(DBO_ARGUMENT, COMMON_DIRECTION_IN);

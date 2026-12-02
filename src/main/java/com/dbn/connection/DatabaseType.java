@@ -73,6 +73,14 @@ public enum DatabaseType implements Constant<DatabaseType>, Presentable{
             array(NONE),
             array(DatabaseUrlPattern.SQLITE_FILE, DatabaseUrlPattern.GENERIC)),
 
+    SQLSERVER(
+            txt("cfg.connection.const.DatabaseType_SQLSERVER"),
+            Icons.DB_SQLSERVER,
+            Icons.DB_SQLSERVER_LARGE,
+            "com.microsoft.sqlserver.jdbc.SQLServerDriver",
+            array(NONE, USER, USER_PASSWORD, OS_CREDENTIALS, TOKEN),
+            array(DatabaseUrlPattern.SQLSERVER_DB, DatabaseUrlPattern.GENERIC)),
+
     GENERIC(
             txt("cfg.connection.const.DatabaseType_GENERIC"),
             Icons.DB_GENERIC,
@@ -98,8 +106,8 @@ public enum DatabaseType implements Constant<DatabaseType>, Presentable{
             array(NONE, USER, USER_PASSWORD, OS_CREDENTIALS, TOKEN),
             array(DatabaseUrlPattern.GENERIC));
 
-    public static final DatabaseType[] SUPPORTED = {ORACLE, MYSQL, POSTGRES, SQLITE, GENERIC};
-    public static final DatabaseType[] NATIVELY_SUPPORTED = {ORACLE, MYSQL, POSTGRES, SQLITE};
+    public static final DatabaseType[] SUPPORTED = {ORACLE, MYSQL, POSTGRES, SQLITE, SQLSERVER, GENERIC};
+    public static final DatabaseType[] NATIVELY_SUPPORTED = {ORACLE, MYSQL, POSTGRES, SQLITE, SQLSERVER};
 
     private final String name;
     private final Icon icon;
@@ -241,6 +249,8 @@ public enum DatabaseType implements Constant<DatabaseType>, Presentable{
             return DatabaseType.POSTGRES;
         } else if (identifier.contains("SQLITE")) {
             return DatabaseType.SQLITE;
+        } else if (identifier.contains("SQL SERVER") || identifier.contains("SQLSERVER")) {
+            return DatabaseType.SQLSERVER;
         }
         return GENERIC;
     }

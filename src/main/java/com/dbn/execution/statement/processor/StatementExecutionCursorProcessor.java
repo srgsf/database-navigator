@@ -47,6 +47,21 @@ public class StatementExecutionCursorProcessor extends StatementExecutionBasicPr
     protected StatementExecutionResult createExecutionResult(DBNStatement statement, StatementExecutionInput executionInput) throws SQLException {
         DBNResultSet resultSet = statement.getResultSet();
         int updateCount = statement.getUpdateCount();
+        if (resultSet == null && supportsMultipleResults()) {
+            // skip leading update counts (e.g. DML inside procedures) up to the first result set
+            int totalUpdateCount = Math.max(updateCount, 0);
+            while (true) {
+                if (statement.getMoreResults()) {
+                    resultSet = statement.getResultSet();
+                    break;
+                }
+                int nextUpdateCount = statement.getUpdateCount();
+                if (nextUpdateCount == -1) break;
+                totalUpdateCount += nextUpdateCount;
+            }
+            updateCount = resultSet == null && updateCount == -1 && totalUpdateCount == 0 ? -1 : totalUpdateCount;
+            collectServerOutput(statement);
+        }
         String resultName = getResultName();
         if (resultSet == null) {
             statement.close();
@@ -72,6 +87,10 @@ public class StatementExecutionCursorProcessor extends StatementExecutionBasicPr
             }
         }
 
+    }
+
+    private boolean supportsMultipleResults() {
+        return getTargetConnection().getCompatibilityInterface().supportsMultipleResults();
     }
 
     public void setIndex(int index) {

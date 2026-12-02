@@ -99,6 +99,14 @@ public class ConnectionBundle extends StatefulDisposableBase implements BrowserT
                         3.53,
                         this));
 
+        virtualConnections.put(ConnectionId.VIRTUAL_SQLSERVER,
+                new VirtualConnectionHandler(
+                        ConnectionId.VIRTUAL_SQLSERVER,
+                        "Virtual - SQL Server 2022",
+                        DatabaseType.SQLSERVER,
+                        16.0,
+                        this));
+
         virtualConnections.put(
                 ConnectionId.VIRTUAL_ISO92_SQL,
                 new VirtualConnectionHandler(

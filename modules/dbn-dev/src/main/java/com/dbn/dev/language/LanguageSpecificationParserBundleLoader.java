@@ -39,6 +39,7 @@ import static com.dbn.connection.DatabaseType.MYSQL;
 import static com.dbn.connection.DatabaseType.ORACLE;
 import static com.dbn.connection.DatabaseType.POSTGRES;
 import static com.dbn.connection.DatabaseType.SQLITE;
+import static com.dbn.connection.DatabaseType.SQLSERVER;
 import static com.dbn.dev.language.LanguageSpecificationXmlUtil.fileToDocument;
 import static com.dbn.language.common.DBLanguageDialectIdentifier.ISO92_SQL;
 import static com.dbn.language.common.DBLanguageDialectIdentifier.MYSQL_SQL;
@@ -46,6 +47,7 @@ import static com.dbn.language.common.DBLanguageDialectIdentifier.ORACLE_PLSQL;
 import static com.dbn.language.common.DBLanguageDialectIdentifier.ORACLE_SQL;
 import static com.dbn.language.common.DBLanguageDialectIdentifier.POSTGRES_SQL;
 import static com.dbn.language.common.DBLanguageDialectIdentifier.SQLITE_SQL;
+import static com.dbn.language.common.DBLanguageDialectIdentifier.SQLSERVER_SQL;
 import static java.util.Map.of;
 
 class LanguageSpecificationParserBundleLoader {
@@ -63,6 +65,7 @@ class LanguageSpecificationParserBundleLoader {
         DIALECTS.put(MYSQL, of(sql, MYSQL_SQL));
         DIALECTS.put(POSTGRES, of(sql, POSTGRES_SQL));
         DIALECTS.put(SQLITE, of(sql, SQLITE_SQL));
+        DIALECTS.put(SQLSERVER, of(sql, SQLSERVER_SQL));
         DIALECTS.put(ISO92, of(sql, ISO92_SQL));
     }
 

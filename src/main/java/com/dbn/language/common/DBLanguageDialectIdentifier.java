@@ -32,6 +32,8 @@ public enum DBLanguageDialectIdentifier {
     POSTGRES_PSQL("POSTGRES-PSQL", txt("app.language.const.Dialect_POSTGRES_PSQL")),
     SQLITE_SQL("SQLITE-SQL", txt("app.language.const.Dialect_SQLITE_SQL")),
     SQLITE_PSQL("SQLITE-PSQL", txt("app.language.const.Dialect_SQLITE_PSQL")),
+    SQLSERVER_SQL("SQLSERVER-SQL", txt("app.language.const.Dialect_SQLSERVER_SQL")),
+    SQLSERVER_PSQL("SQLSERVER-PSQL", txt("app.language.const.Dialect_SQLSERVER_PSQL")),
     ISO92_SQL("ISO92-SQL", txt("app.language.const.Dialect_ISO92_SQL"));
 
     private final String value;

@@ -174,6 +174,7 @@ public class FileConnectionContextManager extends ProjectComponentBase implement
             case MYSQL -> ConnectionId.VIRTUAL_MYSQL;
             case POSTGRES -> ConnectionId.VIRTUAL_POSTGRES;
             case SQLITE -> ConnectionId.VIRTUAL_SQLITE;
+            case SQLSERVER -> ConnectionId.VIRTUAL_SQLSERVER;
             case GENERIC, ISO92, UNKNOWN -> ConnectionId.VIRTUAL_ISO92_SQL;
         };
         ConnectionManager connectionManager = ConnectionManager.getInstance(getProject());

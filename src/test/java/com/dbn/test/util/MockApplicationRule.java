@@ -18,6 +18,7 @@ package com.dbn.test.util;
 
 import com.intellij.mock.MockApplication;
 import com.intellij.openapi.Disposable;
+import com.intellij.openapi.application.Application;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.util.Disposer;
 import org.junit.rules.ExternalResource;
@@ -28,7 +29,8 @@ public class MockApplicationRule extends ExternalResource {
 
     @Override
     protected void before() {
-        if (ApplicationManager.getApplication() != null) return;
+        Application application = ApplicationManager.getApplication();
+        if (application != null && !application.isDisposed()) return;
 
         applicationDisposable = Disposer.newDisposable("MockApplicationRule");
         MockApplication.setUp(applicationDisposable);

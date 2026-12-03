@@ -212,6 +212,7 @@
         <include name="ext/bundled-jdbc-mysql/mysql-connector-j-9.5.0.jar"/>
         <include name="ext/bundled-jdbc-postgres/postgresql-42.7.14.jar"/>
         <include name="ext/bundled-jdbc-sqlite/sqlite-jdbc-3.53.2.0.jar"/>
+        <include name="ext/bundled-jdbc-sqlserver/mssql-jdbc-13.6.3.jre11.jar"/>
     </patternset>
 
     <path id="classpath.project">

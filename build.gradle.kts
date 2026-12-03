@@ -33,6 +33,7 @@ val bundledJdbcOracle: Configuration by configurations.creating
 val bundledJdbcMysql: Configuration by configurations.creating
 val bundledJdbcPostgres: Configuration by configurations.creating
 val bundledJdbcSqlite: Configuration by configurations.creating
+val bundledJdbcSqlserver: Configuration by configurations.creating
 
 group = "com.dbn"
 version = "4.1.1.0-mssql"
@@ -256,6 +257,9 @@ dependencies {
 
     // SQLite
     bundledJdbcSqlite("org.xerial:sqlite-jdbc:3.53.2.0@jar")
+
+    // Microsoft SQL Server
+    bundledJdbcSqlserver("com.microsoft.sqlserver:mssql-jdbc:13.6.3.jre11@jar")
 }
 
 licenseReport {
@@ -348,6 +352,13 @@ tasks.register("copyBundledJdbcLibs") {
             from(bundledJdbcSqlite)
             include("*.jar")
             into(layout.buildDirectory.dir("libs/ext/bundled-jdbc-sqlite").get().asFile)
+        }
+
+        // Copy for SQL Server JDBC
+        copy {
+            from(bundledJdbcSqlserver)
+            include("*.jar")
+            into(layout.buildDirectory.dir("libs/ext/bundled-jdbc-sqlserver").get().asFile)
         }
     }
 }

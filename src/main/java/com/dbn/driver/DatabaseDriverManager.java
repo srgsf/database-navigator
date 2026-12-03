@@ -19,6 +19,7 @@ package com.dbn.driver;
 import com.dbn.DatabaseNavigator;
 import com.dbn.common.component.ApplicationComponentBase;
 import com.dbn.common.component.PersistentState;
+import com.dbn.common.dispose.Disposer;
 import com.dbn.common.util.Files;
 import com.dbn.connection.DatabaseType;
 import com.dbn.driver.approval.DriverLibraryApprovalUtil;
@@ -99,9 +100,22 @@ public class DatabaseDriverManager extends ApplicationComponentBase implements P
         }
     }
 
+    @SneakyThrows
     private DriverBundle createDriverBundle(File libraryFile) {
-        DriverLibraryApprovalUtil.ensureApproved(libraryFile);
-        return new DriverBundle(libraryFile);
+        DriverLibraryStage stage = DriverLibraryApprovalUtil.ensureApproved(libraryFile);
+        try {
+            return new DriverBundle(libraryFile, stage);
+        } catch (Throwable e) {
+            if (stage != null) stage.dispose();
+            throw e;
+        }
+    }
+
+    @Override
+    public void disposeInner() {
+        Disposer.disposeCollection(drivers.values());
+        bundledDrivers.clear();
+        super.disposeInner();
     }
 
     @Nullable
@@ -113,8 +127,8 @@ public class DatabaseDriverManager extends ApplicationComponentBase implements P
         driverMetadata.put(library, metadata);
     }
 
-    public void resetDriverMetadata(File library) {
-        driverMetadata.remove(library);
+    public void resetDriverMetadata(DriverBundleMetadata metadata) {
+        driverMetadata.remove(metadata.getLibrary(), metadata);
     }
 
     @Nullable
@@ -149,6 +163,18 @@ public class DatabaseDriverManager extends ApplicationComponentBase implements P
 
     public boolean driversLoaded(File libraryFile) {
         return drivers.containsKey(libraryFile);
+    }
+
+    /** Returns the cached bundle without loading a driver library. */
+    @Nullable
+    public DriverBundle getLoadedDrivers(File libraryFile) {
+        return drivers.get(libraryFile);
+    }
+
+    /** Returns the cached bundle without loading bundled drivers. */
+    @Nullable
+    public DriverBundle getLoadedBundledDrivers(DatabaseType databaseType) {
+        return bundledDrivers.get(databaseType);
     }
 
     @SneakyThrows

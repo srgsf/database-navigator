@@ -112,7 +112,7 @@ public class ConnectionDriverSettingsForm extends DBNFormBase {
         initDriverStatusFields();
         initDriverDownloadFields();
 
-        whenInitialized(() -> loadDrivers());
+        whenInitialized(() -> loadDrivers(false));
     }
 
     private void initDriverSourceFields() {
@@ -153,10 +153,6 @@ public class ConnectionDriverSettingsForm extends DBNFormBase {
 
     private void reloadDrivers() {
         loadDrivers(true);
-    }
-
-    private void loadDrivers() {
-        loadDrivers(false);
     }
 
     private void loadDrivers(boolean forceReload) {

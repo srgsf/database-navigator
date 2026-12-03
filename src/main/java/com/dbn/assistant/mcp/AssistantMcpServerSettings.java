@@ -63,6 +63,8 @@ public class AssistantMcpServerSettings
 
     public void setMcpServers(AssistantMcpServerBundle mcpServers) {
         this.mcpServers = new AssistantMcpServerBundle(getProject(), mcpServers.getElements());
+        mcpServerData.getTools().clear();
+        mcpToolApprovals.validateIdentities(this::getMcpServer);
     }
 
     public Set<EntityId> getMcpServerIds() {
@@ -104,6 +106,7 @@ public class AssistantMcpServerSettings
 
         Element approvalsElement = element.getChild("mcp-tool-approvals");
         mcpToolApprovals.readState(approvalsElement);
+        mcpToolApprovals.validateIdentities(this::getMcpServer);
     }
 
     @Override

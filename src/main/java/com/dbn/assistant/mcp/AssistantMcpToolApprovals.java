@@ -16,6 +16,7 @@
 
 package com.dbn.assistant.mcp;
 
+import com.dbn.assistant.mcp.model.AssistantMcpServer;
 import com.dbn.assistant.mcp.model.AssistantMcpToolInfo;
 import com.dbn.assistant.tool.approval.AssistantToolApprovalStatus;
 import com.dbn.common.EntityId;
@@ -29,6 +30,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 
 import static com.dbn.assistant.tool.approval.AssistantToolApprovalStatus.APPROVED;
 import static com.dbn.assistant.tool.approval.AssistantToolApprovalStatus.BLOCKED;
@@ -43,94 +45,103 @@ import static com.dbn.common.options.setting.Settings.setStringAttribute;
 import static com.dbn.common.options.setting.Settings.stringAttribute;
 
 public class AssistantMcpToolApprovals implements PersistentStateElement, Signed {
-    private final Map<EntityId, AssistantToolApprovalStatus> servers = new ConcurrentHashMap<>();
-    private final Map<EntityId, Map<String, ToolApproval>> tools = new ConcurrentHashMap<>();
-
-    private final AtomicInteger signature = new AtomicInteger(0);
-
+    private final Map<ServerIdentity, AssistantToolApprovalStatus> servers = new ConcurrentHashMap<>();
+    private final Map<ServerIdentity, Map<String, ToolApproval>> tools = new ConcurrentHashMap<>();
+    private final AtomicInteger signature = new AtomicInteger();
 
     private void updateSignature() {
         signature.incrementAndGet();
     }
 
+    @Override
     public int getSignature() {
         return signature.get();
     }
 
-    public void setStatus(EntityId serverId, AssistantMcpToolInfo toolInfo, AssistantToolApprovalStatus status) {
-        Map<String, ToolApproval> approvals = tools.computeIfAbsent(serverId, k -> new ConcurrentHashMap<>());
+    public void setStatus(AssistantMcpServer server, AssistantMcpToolInfo toolInfo, AssistantToolApprovalStatus status) {
+        ServerIdentity identity = ServerIdentity.of(server);
+        if (identity == null) return;
+        if (!identity.matches(toolInfo)) return;
+        Map<String, ToolApproval> approvals = tools.computeIfAbsent(identity, k -> new ConcurrentHashMap<>());
         approvals.put(toolInfo.getName(), new ToolApproval(status, toolInfo.getSignature()));
         updateSignature();
     }
 
-    public void setStatus(EntityId serverId, AssistantToolApprovalStatus status) {
-        servers.put(serverId, status);
-        tools.remove(serverId);
+    public void setStatus(AssistantMcpServer server, AssistantToolApprovalStatus status) {
+        ServerIdentity identity = ServerIdentity.of(server);
+        if (identity == null) return;
+        servers.put(identity, status);
+        tools.remove(identity);
         updateSignature();
     }
 
-    public void setStatus(EntityId serverId, List<AssistantMcpToolInfo> toolInfos, AssistantToolApprovalStatus status) {
+    public void setStatus(AssistantMcpServer server, List<AssistantMcpToolInfo> toolInfos, AssistantToolApprovalStatus status) {
+        ServerIdentity identity = ServerIdentity.of(server);
+        if (identity == null) return;
         if (status == APPROVED) {
-            servers.put(serverId, status);
+            servers.put(identity, status);
         } else {
-            servers.remove(serverId);
+            servers.remove(identity);
         }
-
-        Map<String, ToolApproval> approvals = tools.computeIfAbsent(serverId, k -> new ConcurrentHashMap<>());
+        Map<String, ToolApproval> approvals = tools.computeIfAbsent(identity, k -> new ConcurrentHashMap<>());
         for (AssistantMcpToolInfo toolInfo : toolInfos) {
-            ToolApproval approval = new ToolApproval(status, toolInfo.getSignature());
-            approvals.put(toolInfo.getName(), approval);
+            if (!identity.matches(toolInfo)) continue;
+            approvals.put(toolInfo.getName(), new ToolApproval(status, toolInfo.getSignature()));
         }
         updateSignature();
     }
 
     @NotNull
-    public AssistantToolApprovalStatus getStatus(EntityId serverId, AssistantMcpToolInfo toolInfo) {
-        Map<String, ToolApproval> approvals = tools.get(serverId);
+    public AssistantToolApprovalStatus getStatus(AssistantMcpServer server, AssistantMcpToolInfo toolInfo) {
+        ServerIdentity identity = ServerIdentity.of(server);
+        if (identity == null) return PROMPTED;
+        if (!identity.matches(toolInfo)) return PROMPTED;
+        Map<String, ToolApproval> approvals = tools.get(identity);
         ToolApproval toolApproval = approvals == null ? null : approvals.get(toolInfo.getName());
         if (toolApproval == null) {
-            AssistantToolApprovalStatus serverStatus = servers.get(serverId);
+            AssistantToolApprovalStatus serverStatus = servers.get(identity);
             if (serverStatus == APPROVED) return PROMPTED;
-            if (serverStatus != null) return serverStatus;
-
-            return PROMPTED;
+            return serverStatus == null ? PROMPTED : serverStatus;
         }
-
         if (toolApproval.status() == APPROVED && !Objects.equals(toolInfo.getSignature(), toolApproval.signature())) return PROMPTED;
         return toolApproval.status();
     }
 
-    public boolean isApproved(EntityId serverId, AssistantMcpToolInfo toolInfo) {
-        Map<String, ToolApproval> approvals = tools.get(serverId);
+    public boolean isApproved(AssistantMcpServer server, AssistantMcpToolInfo toolInfo) {
+        ServerIdentity identity = ServerIdentity.of(server);
+        if (identity == null) return false;
+        if (!identity.matches(toolInfo)) return false;
+        Map<String, ToolApproval> approvals = tools.get(identity);
         if (approvals == null) return false;
-
-        ToolApproval toolApproval = approvals.get(toolInfo.getName());
-        if (toolApproval == null) return false;
-        if (toolApproval.status() != APPROVED) return false;
-
-        return Objects.equals(toolInfo.getSignature(), toolApproval.signature());
+        ToolApproval approval = approvals.get(toolInfo.getName());
+        if (approval == null || approval.status() != APPROVED) return false;
+        return Objects.equals(toolInfo.getSignature(), approval.signature());
     }
 
-    public boolean isBlocked(EntityId serverId, AssistantMcpToolInfo toolInfo) {
-        AssistantToolApprovalStatus toolStatus = getStatus(serverId, toolInfo);
-        if (toolStatus == BLOCKED) return true;
-
-        return isBlocked(serverId);
+    public boolean isBlocked(AssistantMcpServer server, AssistantMcpToolInfo toolInfo) {
+        return getStatus(server, toolInfo) == BLOCKED || isBlocked(server);
     }
 
     @NotNull
-    public AssistantToolApprovalStatus getStatus(EntityId serverId) {
-        AssistantToolApprovalStatus approvalStatus = servers.get(serverId);
-        return approvalStatus == null ? PROMPTED : approvalStatus;
+    public AssistantToolApprovalStatus getStatus(AssistantMcpServer server) {
+        ServerIdentity identity = ServerIdentity.of(server);
+        if (identity == null) return PROMPTED;
+        AssistantToolApprovalStatus status = servers.get(identity);
+        return status == null ? PROMPTED : status;
     }
 
-    public boolean isBlocked(EntityId serverId) {
-        AssistantToolApprovalStatus serverStatus = servers.get(serverId);
-        return serverStatus == BLOCKED;
+    public boolean isBlocked(AssistantMcpServer server) {
+        return getStatus(server) == BLOCKED;
     }
 
     public boolean isEmpty() {
         return tools.isEmpty() && servers.isEmpty();
+    }
+
+    public void validateIdentities(Function<EntityId, AssistantMcpServer> resolver) {
+        boolean changed = servers.keySet().removeIf(identity -> !identity.matches(resolver.apply(identity.id())));
+        changed |= tools.keySet().removeIf(identity -> !identity.matches(resolver.apply(identity.id())));
+        if (changed) updateSignature();
     }
 
     @Override
@@ -138,56 +149,74 @@ public class AssistantMcpToolApprovals implements PersistentStateElement, Signed
         servers.clear();
         tools.clear();
         if (element == null) return;
-
-        Element serversElement = element.getChild("servers");
-        List<Element> serverElements = childrenOf(serversElement);
-        for (Element serverElement : serverElements) {
-            EntityId serverId = constantAttribute(serverElement , "id", EntityId.class);
-            AssistantToolApprovalStatus approvalStatus = enumAttribute(serverElement, "status", AssistantToolApprovalStatus.class);
-            servers.put(serverId, approvalStatus);
+        for (Element serverElement : childrenOf(element.getChild("servers"))) {
+            ServerIdentity identity = ServerIdentity.read(serverElement, "id");
+            if (identity == null) continue;
+            AssistantToolApprovalStatus status = enumAttribute(serverElement, "status", AssistantToolApprovalStatus.class);
+            if (status != null) servers.put(identity, status);
         }
-
-        Element toolsElement = element.getChild("tools");
-        List<Element> toolElements = childrenOf(toolsElement);
-        for (Element toolElement : toolElements) {
-            EntityId serverId = constantAttribute(toolElement , "server-id", EntityId.class);
-            String toolName = stringAttribute(toolElement , "tool-name");
-            String signature = stringAttribute(toolElement , "signature");
-            AssistantToolApprovalStatus approvalStatus = enumAttribute(toolElement, "status", AssistantToolApprovalStatus.class);
-            Map<String, ToolApproval> toolApprovals = tools.computeIfAbsent(serverId, k -> new ConcurrentHashMap<>());
-            toolApprovals.put(toolName, new ToolApproval(approvalStatus, signature));
+        for (Element toolElement : childrenOf(element.getChild("tools"))) {
+            ServerIdentity identity = ServerIdentity.read(toolElement, "server-id");
+            if (identity == null) continue;
+            String name = stringAttribute(toolElement, "tool-name");
+            String toolSignature = stringAttribute(toolElement, "signature");
+            AssistantToolApprovalStatus status = enumAttribute(toolElement, "status", AssistantToolApprovalStatus.class);
+            if (name == null || status == null) continue;
+            tools.computeIfAbsent(identity, k -> new ConcurrentHashMap<>()).put(name, new ToolApproval(status, toolSignature));
         }
+        updateSignature();
     }
 
     @Override
     public void writeState(Element element) {
         if (element == null) return;
-
         if (!servers.isEmpty()) {
             Element serversElement = newElement(element, "servers");
-            for (EntityId serverId : servers.keySet()) {
-                AssistantToolApprovalStatus approvalStatus = servers.get(serverId);
-
+            servers.forEach((identity, status) -> {
                 Element serverElement = newElement(serversElement, "server");
-                setConstantAttribute(serverElement, "id", serverId);
-                setEnumAttribute(serverElement, "status", approvalStatus);
-            }
+                identity.write(serverElement, "id");
+                setEnumAttribute(serverElement, "status", status);
+            });
         }
-
         if (!tools.isEmpty()) {
             Element toolsElement = newElement(element, "tools");
-            for (EntityId entityId : tools.keySet()) {
-                Map<String, ToolApproval> toolApprovals = tools.get(entityId);
-                for (String toolName : toolApprovals.keySet()) {
-                    ToolApproval approval = toolApprovals.get(toolName);
+            tools.forEach((identity, approvals) -> approvals.forEach((name, approval) -> {
+                Element toolElement = newElement(toolsElement, "tool");
+                identity.write(toolElement, "server-id");
+                setStringAttribute(toolElement, "tool-name", name);
+                setStringAttribute(toolElement, "signature", approval.signature());
+                setEnumAttribute(toolElement, "status", approval.status());
+            }));
+        }
+    }
 
-                    Element toolElement = newElement(toolsElement, "tool");
-                    setConstantAttribute(toolElement, "server-id", entityId);
-                    setStringAttribute(toolElement, "tool-name", toolName);
-                    setStringAttribute(toolElement, "signature", approval.signature());
-                    setEnumAttribute(toolElement, "status", approval.status());
-                }
-            }
+    private record ServerIdentity(EntityId id, String fingerprint) {
+        private static ServerIdentity of(AssistantMcpServer server) {
+            if (server == null || server.getId() == null) return null;
+            return new ServerIdentity(server.getId(), server.getEndpointFingerprint());
+        }
+
+        private static ServerIdentity read(Element element, String idAttribute) {
+            EntityId id = constantAttribute(element, idAttribute, EntityId.class);
+            String fingerprint = stringAttribute(element, "endpoint-fingerprint");
+            if (id == null) return null;
+            if (fingerprint == null || fingerprint.isEmpty()) return null;
+            return new ServerIdentity(id, fingerprint);
+        }
+
+        private boolean matches(AssistantMcpServer server) {
+            return equals(of(server));
+        }
+
+        private boolean matches(AssistantMcpToolInfo toolInfo) {
+            if (toolInfo == null) return false;
+            if (!id.equals(toolInfo.getServerId())) return false;
+            return fingerprint.equals(toolInfo.getServerFingerprint());
+        }
+
+        private void write(Element element, String idAttribute) {
+            setConstantAttribute(element, idAttribute, id);
+            setStringAttribute(element, "endpoint-fingerprint", fingerprint);
         }
     }
 

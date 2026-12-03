@@ -117,17 +117,31 @@ public class Naming {
         return new String[]{createAliasName(objectName)};
     }
 
+    /**
+     * Builds an alias from the first letter of each word in the given name.
+     * Words are delimited by non-letter characters (ORDER_ITEMS -> oi)
+     * and by camel case transitions (OrderItems -> oi, XMLDocument -> xd)
+     */
     public static String createAliasName(CharSequence objectName) {
         StringBuilder camelBuffer = new StringBuilder();
 
         camelBuffer.append(objectName.charAt(0));
 
-        for (int i = 1; i < objectName.length(); i++) {
+        int length = objectName.length();
+        for (int i = 1; i < length; i++) {
             char previous = objectName.charAt(i - 1);
             char current = objectName.charAt(i);
-            if (!Character.isLetter(previous) && Character.isLetter(current)) {
-                camelBuffer.append(current);
-            }
+            if (!Character.isLetter(current)) continue;
+
+            boolean wordStart =
+                    !Character.isLetter(previous) ||
+                    // camelCase: lower -> upper transition (orderItems)
+                    (Character.isLowerCase(previous) && Character.isUpperCase(current)) ||
+                    // acronym end: upper followed by upper + lower (XMLDocument)
+                    (Character.isUpperCase(previous) && Character.isUpperCase(current) &&
+                            i + 1 < length && Character.isLowerCase(objectName.charAt(i + 1)));
+
+            if (wordStart) camelBuffer.append(current);
         }
         return toLowerCase(camelBuffer);
     }

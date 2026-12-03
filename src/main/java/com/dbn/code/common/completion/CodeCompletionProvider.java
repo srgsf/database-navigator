@@ -224,6 +224,10 @@ public class CodeCompletionProvider extends CompletionProvider<CompletionParamet
         context.setParentIdentifierPsiElement(parentIdentifierPsiElement);
         context.setParentObject(parentObject);
 
+        if (parentIdentifierPsiElement == null && JoinCompletionProvider.isJoinPosition(element)) {
+            JoinCompletionProvider.collectJoinVariants(element, consumer);
+        }
+
         collectTokenElements(consumer);
         collectIdentifierElements(element, consumer);
         context.awaitCompletion();
